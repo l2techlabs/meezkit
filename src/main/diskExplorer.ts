@@ -11,10 +11,13 @@ import { HOME, dirSize } from './platform'
 /** Paths shown by recent listings → whether they're folders. */
 const listed = new Map<string, boolean>()
 
+/** The home folder's real path (on Windows a short name like RUNNER~1 resolves to the long one). */
+const realHome = (): Promise<string> => realpath(HOME).catch(() => resolve(HOME))
+
 async function assertInHome(path: string): Promise<string> {
   if (typeof path !== 'string' || !isAbsolute(path)) throw new Error('Invalid folder.')
   const real = await realpath(path).catch(() => resolve(path))
-  if (!isInside(real, HOME)) throw new Error('The Disk Explorer only looks inside your home folder.')
+  if (!isInside(real, await realHome())) throw new Error('The Disk Explorer only looks inside your home folder.')
   return real
 }
 
@@ -51,7 +54,7 @@ export async function sizeOf(path: string): Promise<number> {
 export async function moveToTrash(path: string): Promise<void> {
   if (!listed.has(path)) throw new Error('Unknown item — reload the list.')
   const real = await assertInHome(path)
-  if (real === HOME || real !== path) throw new Error('Refusing to move this to the Trash.')
+  if (real === (await realHome()) || real !== path) throw new Error('Refusing to move this to the Trash.')
   const st = await lstat(path).catch(() => null)
   if (!st || st.isSymbolicLink()) throw new Error('That item no longer exists — reload the list.')
   await shell.trashItem(path)

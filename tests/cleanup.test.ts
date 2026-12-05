@@ -8,7 +8,7 @@ const HOME = await vi.hoisted(async () => {
   const fs = await import('node:fs')
   const path = await import('node:path')
   const tmp = process.env.TMPDIR || process.env.TEMP || '/tmp'
-  const home = fs.realpathSync(fs.mkdtempSync(path.join(tmp, 'meezkit-cleanup-')))
+  const home = fs.realpathSync.native(fs.mkdtempSync(path.join(tmp, 'meezkit-cleanup-')))
   process.env.LOCALAPPDATA = path.join(home, 'AppData', 'Local')
   process.env.APPDATA = path.join(home, 'AppData', 'Roaming')
   process.env.XDG_CACHE_HOME = path.join(home, '.cache')
@@ -242,7 +242,9 @@ describe('package-manager caches', () => {
 
   it('measures existing caches and clears a scanned one', async () => {
     const items = await runScan(() => {}, NO_RULES, { caches: scanCaches } as never, ['caches'])
-    expect(items.map((i) => i.path).sort()).toEqual([npm, pip].sort())
+    // Other tools may create caches in the fake home while scanning (e.g. brew --dry-run on CI).
+    expect(items.map((i) => i.path)).toEqual(expect.arrayContaining([npm, pip]))
+    for (const i of items) if (i.path) expect(i.path.startsWith(HOME)).toBe(true)
     const item = items.find((i) => i.path === npm)!
     const summary = await runClean([item.id], sender, () => {}, NO_RULES)
     expect(summary.freedBytes).toBe(item.sizeBytes)

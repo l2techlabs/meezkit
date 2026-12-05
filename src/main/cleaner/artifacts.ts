@@ -153,8 +153,10 @@ async function projectActivity(project: string, skip: string): Promise<number> {
 
 /** Existing, de-duplicated real paths inside the home folder. The home folder itself is never a root. */
 async function realRoots(paths: string[]): Promise<string[]> {
+  // Compare real paths on both sides: on Windows a short name (C:\\Users\\RUNNER~1) resolves to the long one.
+  const home = await realOrSelf(HOME)
   const reals = await Promise.all(paths.filter((p) => existsSync(p)).map((p) => realOrSelf(p)))
-  return [...new Set(reals)].filter((r) => r !== HOME && isInside(r, HOME))
+  return [...new Set(reals)].filter((r) => r !== home && isInside(r, home))
 }
 
 export async function scanArtifacts(
