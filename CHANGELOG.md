@@ -4,6 +4,8 @@ All notable changes to MeezKit are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-06
+
 ### Projects
 
 - **Runtimes this project uses:** MeezKit reads the version files already in a project and its subfolders (`.nvmrc`, `package.json` engines and `packageManager`, `pubspec.lock`, `.fvmrc`, `go.mod`, `.python-version`, `pyproject.toml`, `.tool-versions`, `.sdkmanrc`, `rust-toolchain` and more) and lists every version they ask for and where.
@@ -44,5 +46,6 @@ First public release of MeezKit, for macOS, Windows and Linux.
 - **Self-updates** from GitHub Releases, with signed checksums on macOS.
 - **Live terminal output** for every command MeezKit runs.
 
-[Unreleased]: https://github.com/l2techlabs/meezkit/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/l2techlabs/meezkit/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/l2techlabs/meezkit/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/l2techlabs/meezkit/releases/tag/v0.1.0

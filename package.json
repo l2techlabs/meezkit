@@ -1,7 +1,7 @@
 {
   "name": "meezkit",
   "productName": "MeezKit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Reclaim gigabytes of developer bloat and manage every language runtime in one clean kit",
   "main": "./out/main/index.js",
   "author": "l2techlabs <apps.developer@l2techlabs.com> (https://github.com/l2techlabs)",
