@@ -335,6 +335,7 @@ export async function inspectProject(projectPath: string): Promise<Omit<ProjectI
         version: e.version,
         requestedVersion: e.requested_version,
         installed: e.installed ?? false,
+        installPath: e.install_path,
         sourcePath: e.source?.path,
         pinnedHere: !!e.source?.path && isInside(e.source.path, projectPath) && e.source.path !== projectPath
       }))

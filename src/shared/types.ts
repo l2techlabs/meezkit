@@ -83,9 +83,33 @@ export interface ProjectTool {
   version: string
   requestedVersion?: string
   installed: boolean
+  installPath?: string
   sourcePath?: string
   /** true when the version is pinned by a config file inside the project folder */
   pinnedHere: boolean
+}
+
+/** An editor setting that points the IDE at a pinned runtime. */
+export interface IdeSetting {
+  tool: string
+  editor: string
+  /** Relative to the project, e.g. `.vscode/settings.json` */
+  file: string
+  key: string
+  value: string
+  current?: string
+  /** Already points at the same folder */
+  done: boolean
+  /** Why MeezKit won't edit this file (comments it would lose, invalid JSON) */
+  blocked?: string
+  /** The file is committed to git, so the machine-specific path would be shared */
+  tracked: boolean
+}
+
+/** A Git repository with version files that isn't tracked yet. */
+export interface DiscoveredProject {
+  path: string
+  tools: string[]
 }
 
 /** A runtime version a file inside a project asks for (.nvmrc, pubspec.lock, go.mod…). */
@@ -385,6 +409,10 @@ export const IPC = {
   projectTrust: 'projects:trust',
   projectInstall: 'projects:install',
   projectDetect: 'projects:detect',
+  projectIde: 'projects:ide',
+  projectIdeApply: 'projects:ide-apply',
+  projectsDiscover: 'projects:discover',
+  projectsAddMany: 'projects:add-many',
   revealPath: 'shell:reveal',
   cleanerScan: 'cleaner:scan',
   cleanerCancel: 'cleaner:cancel',
@@ -455,6 +483,14 @@ export interface MeezKitApi {
   projectUse(path: string, tool: string, version: string, dir?: string): Promise<Result<JobResult>>
   /** Runtime versions the project's own files (and its subfolders') ask for */
   projectDetect(path: string): Promise<Result<DetectedVersion[]>>
+  /** Editor settings that can point at the project's pinned runtimes */
+  projectIde(path: string): Promise<Result<IdeSetting[]>>
+  /** Writes settings picked by `${file}#${key}` */
+  projectIdeApply(path: string, keys: string[]): Promise<Result<IdeSetting[]>>
+  /** Git repositories with version files in the usual code folders, not tracked yet */
+  projectsDiscover(): Promise<Result<DiscoveredProject[]>>
+  /** Tracks folders returned by the last `projectsDiscover` */
+  projectsAddMany(paths: string[]): Promise<Result<string[]>>
   projectUnuse(path: string, tool: string, configPath: string): Promise<Result<JobResult>>
   projectTrust(path: string): Promise<Result<JobResult>>
   /** Installs every tool version the project's config asks for (`mise install` in that folder) */

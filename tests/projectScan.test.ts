@@ -2,7 +2,7 @@ import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { hintsFromFile, scanProject, toMiseSpec } from '../src/main/projectScan'
+import { discoverProjects, hintsFromFile, scanProject, toMiseSpec } from '../src/main/projectScan'
 
 describe('toMiseSpec', () => {
   it.each([
@@ -99,6 +99,28 @@ describe('scanProject', () => {
     expect(found.map((d) => [d.tool, d.spec, d.relDir]).sort()).toEqual([
       ['flutter', 'latest', 'apps/mobile'],
       ['node', '22', 'web']
+    ])
+  })
+})
+
+describe('discoverProjects', () => {
+  let home: string
+  afterAll(() => rm(home, { recursive: true, force: true }))
+
+  it('lists untracked Git repos with version files, not their subfolders or tracked ones', async () => {
+    home = await mkdtemp(join(tmpdir(), 'meezkit-discover-'))
+    const code = join(home, 'Developer')
+    for (const repo of ['web', 'mobile', 'notes', 'tracked']) await mkdir(join(code, 'team', repo, '.git'), { recursive: true })
+    await writeFile(join(code, 'team/web/.nvmrc'), '22\n')
+    await writeFile(join(code, 'team/mobile/pubspec.lock'), 'sdks:\n  flutter: ">=3.24.0"\n')
+    await mkdir(join(code, 'team/mobile/sub/.git'), { recursive: true })
+    await writeFile(join(code, 'team/mobile/sub/.nvmrc'), '20\n')
+    await writeFile(join(code, 'team/tracked/.nvmrc'), '22\n')
+
+    const found = await discoverProjects([join(code, 'team/tracked')], [code])
+    expect(found.map((p) => [p.path.slice(code.length + 1), p.tools])).toEqual([
+      ['team/mobile', ['flutter', 'node']],
+      ['team/web', ['node']]
     ])
   })
 })

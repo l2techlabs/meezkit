@@ -1,95 +1,25 @@
 // Projects page: runtimes found in the project's own files, and the "pin any version" form.
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Pin, ScanSearch, Sparkles } from 'lucide-react'
+import { Pin, ScanSearch, Sparkles, TriangleAlert } from 'lucide-react'
 import type { DetectedVersion, InstalledVersion, ProjectTool, RecommendedVersion } from '@shared/types'
-import { compareVersions, isStable, satisfies } from '@shared/versions'
+import { satisfies } from '@shared/versions'
 import { api } from '../store'
+import { useConfirm } from './ConfirmDialog'
+import {
+  describePlan,
+  findDrift,
+  groupChoices,
+  groupDetected,
+  loadLinkChoices,
+  meetsAll,
+  setupPlan,
+  uniqueDirs,
+  type Choice,
+  type PinJob,
+  type SpecGroup,
+  type ToolChoices
+} from './projectPlan'
 import { Badge, Button, Panel, SectionHeader, Spinner, ToolIcon, cn } from './ui'
-
-/** One `mise use --pin tool@version` run, in the project folder or a subfolder. */
-export interface PinJob {
-  tool: string
-  version: string
-  dir?: string
-  /** Link this install found outside mise (FVM, nvm…) first, so nothing is downloaded */
-  linkId?: string
-}
-
-interface SpecGroup {
-  id: string
-  spec: string | null
-  raws: string[]
-  places: DetectedVersion[]
-}
-
-/** tool → the distinct versions asked for, each with where it was found. */
-function groupDetected(detected: DetectedVersion[]): [string, SpecGroup[]][] {
-  const byTool = new Map<string, Map<string, SpecGroup>>()
-  for (const d of detected) {
-    const groups = byTool.get(d.tool) ?? new Map<string, SpecGroup>()
-    byTool.set(d.tool, groups)
-    const key = d.spec ?? `raw:${d.raw}`
-    const g = groups.get(key) ?? { id: `${d.tool}|${key}`, spec: d.spec, raws: [], places: [] }
-    groups.set(key, g)
-    if (!g.raws.includes(d.raw)) g.raws.push(d.raw)
-    g.places.push(d)
-  }
-  return [...byTool].sort(([a], [b]) => a.localeCompare(b)).map(([tool, groups]) => [tool, [...groups.values()]])
-}
-
-const uniqueDirs = (places: DetectedVersion[]): string[] => [...new Set(places.map((p) => p.dir))]
-
-/** A version the user can pin, and how it gets onto the machine. */
-interface Choice {
-  key: string
-  version: string
-  kind: 'installed' | 'link' | 'download'
-  linkId?: string
-  source?: string
-}
-
-interface ToolChoices {
-  /** Found outside mise (FVM, nvm, pyenv, Homebrew…) and not linked yet */
-  link: Choice[]
-  /** Released versions, newest first */
-  remote: string[]
-  loading: boolean
-}
-
-const meetsAll = (version: string, raws: string[]): boolean => raws.every((r) => satisfies(version, r))
-const newestFirst = (a: Choice, b: Choice): number => compareVersions(b.version, a.version)
-
-/** Options for one group: what's already on the machine first, then downloads that meet the requirement. */
-function groupChoices(tool: string, g: SpecGroup, installed: string[], found?: ToolChoices) {
-  const have = [
-    ...installed.map((v): Choice => ({ key: `i:${v}`, version: v, kind: 'installed' })),
-    ...(found?.link ?? []).filter((c) => !installed.includes(c.version))
-  ]
-  const download: Choice[] = [
-    ...(g.spec ? [{ key: 'd:auto', version: g.spec, kind: 'download' as const }] : []),
-    ...(found?.remote ?? [])
-      .filter((v) => isStable(v) && meetsAll(v, g.raws) && !have.some((c) => c.version === v))
-      .slice(0, 15)
-      .map((v): Choice => ({ key: `d:${v}`, version: v, kind: 'download' }))
-  ]
-  // Prefer a version already on the machine that meets every requirement: no download, and it's the one in use.
-  const best = [...have].filter((c) => isStable(c.version) && meetsAll(c.version, g.raws)).sort(newestFirst)[0]
-  return { have: have.sort(newestFirst), download, fallback: best ?? download[0] ?? null, tool }
-}
-
-/**
- * What "Set up all" pins: a tool every folder agrees on goes in the project's mise.toml;
- * a tool whose folders need different versions gets a mise.toml in each of those folders.
- */
-function setupPlan(groups: [string, SpecGroup[]][], chosen: (g: SpecGroup) => Choice | null, pinnedHere: Set<string>): PinJob[] {
-  return groups.flatMap(([tool, specs]) => {
-    if (pinnedHere.has(tool)) return []
-    const usable = specs.map((g) => ({ g, c: chosen(g) })).filter((x) => x.c)
-    const job = (c: Choice, dir?: string): PinJob => ({ tool, version: c.version, dir, linkId: c.linkId })
-    if (usable.length === 1) return [job(usable[0].c!)]
-    return usable.flatMap(({ g, c }) => uniqueDirs(g.places).map((dir) => job(c!, dir)))
-  })
-}
 
 export function DetectedSection({
   path,
@@ -108,6 +38,7 @@ export function DetectedSection({
   onPin: (key: string, jobs: PinJob[], success: string) => void
   onPickManually: (tool: string) => void
 }): ReactNode {
+  const confirm = useConfirm()
   const pinned = useMemo(() => new Map(tools.filter((t) => t.pinnedHere).map((t) => [t.tool, t.version])), [tools])
   const groups = useMemo(() => groupDetected(detected ?? []), [detected])
   const toolNames = groups.map(([t]) => t).join(',')
@@ -120,14 +51,8 @@ export function DetectedSection({
     let cancelled = false
     for (const tool of toolNames.split(',')) {
       setFound((f) => ({ ...f, [tool]: { link: [], remote: [], loading: true } }))
-      Promise.all([api.external(tool), api.remote(tool)]).then(([ext, rem]) => {
+      Promise.all([loadLinkChoices(tool), api.remote(tool)]).then(([link, rem]) => {
         if (cancelled) return
-        const link: Choice[] = []
-        for (const i of ext.ok ? ext.data.installs : []) {
-          if (i.status === 'linkable' && !link.some((c) => c.version === i.version)) {
-            link.push({ key: `l:${i.id}`, version: i.version, kind: 'link', linkId: i.id, source: i.source })
-          }
-        }
         setFound((f) => ({ ...f, [tool]: { link, remote: rem.ok ? rem.data.versions : [], loading: false } }))
       })
     }
@@ -142,7 +67,18 @@ export function DetectedSection({
     const o = optionsFor(tool, g)
     return [...o.have, ...o.download].find((c) => c.key === picked[g.id]) ?? o.fallback
   }
-  const plan = setupPlan(groups, (g) => chosen(g.places[0].tool, g), new Set(pinned.keys()))
+  const plan = setupPlan(groups, (g) => chosen(g.places[0].tool, g), pinned)
+  const drift = findDrift(detected ?? [], tools)
+
+  const setUpAll = async (): Promise<void> => {
+    const ok = await confirm({
+      title: 'Set up mise for this project?',
+      message: 'MeezKit will write these versions. Anything not on this computer yet is downloaded.',
+      detail: describePlan(plan, path),
+      confirmLabel: plan.length === 1 ? 'Write 1 pin' : `Write ${plan.length} pins`
+    })
+    if (ok) onPin('setup', plan, `Set up mise with ${plan.length === 1 ? '1 pin' : `${plan.length} pins`}`)
+  }
   const stillLoading = groups.some(([t]) => found[t]?.loading !== false)
 
   return (
@@ -155,12 +91,31 @@ export function DetectedSection({
             icon={<Sparkles className="size-3" />}
             loading={busy === 'setup'}
             disabled={!!busy || stillLoading}
-            onClick={() => onPin('setup', plan, `Set up mise with ${plan.length === 1 ? '1 pin' : `${plan.length} pins`}`)}
+            onClick={setUpAll}
           >
             Set up all
           </Button>
         )}
       </SectionHeader>
+      {drift.length > 0 && (
+        <div className="mb-2 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
+          <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
+          <div>
+            {drift.map((d) => (
+              <div key={d.tool}>
+                <b>
+                  {d.tool} {d.pinned}
+                </b>{' '}
+                is pinned, but{' '}
+                {d.unmet
+                  .map((u) => `${u.relDir === '.' ? '' : `${u.relDir}/`}${u.file.slice(u.dir.length + 1)} needs ${u.raw}`)
+                  .join('; ')}
+                . Pick a newer version below and pin it, or use Set up all.
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       <Panel>
         {detected === null ? (
           <div className="flex items-center justify-center gap-2 p-5 text-xs text-neutral-500">
@@ -179,7 +134,7 @@ export function DetectedSection({
                 <div className="flex items-center gap-2">
                   <span className="font-medium">{tool}</span>
                   {pinned.has(tool) ? (
-                    <Badge tone="green">Pinned {pinned.get(tool)}</Badge>
+                    <Badge tone={drift.some((d) => d.tool === tool) ? 'amber' : 'green'}>Pinned {pinned.get(tool)}</Badge>
                   ) : (
                     specs.length > 1 && <Badge tone="amber">{specs.length} different versions</Badge>
                   )}
@@ -240,7 +195,14 @@ function SpecRow({
   const onlyRoot = dirs.length === 1 && dirs[0] === path
   const key = `pin:${group.id}`
   const unmet = choice && choice.key !== 'd:auto' ? places.filter((p) => !satisfies(choice.version, p.raw)) : []
-  const job = (dir?: string): PinJob => ({ tool, version: choice!.version, dir, linkId: choice!.linkId })
+  const job = (dir?: string): PinJob => ({
+    tool,
+    version: choice!.version,
+    dir,
+    linkId: choice!.linkId,
+    source: choice!.source,
+    auto: choice!.key === 'd:auto'
+  })
 
   return (
     <div className="mt-1.5 flex items-start gap-3">

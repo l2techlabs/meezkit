@@ -9,6 +9,11 @@ All notable changes to MeezKit are listed here. The format follows [Keep a Chang
 - **Runtimes this project uses:** MeezKit reads the version files already in a project and its subfolders (`.nvmrc`, `package.json` engines and `packageManager`, `pubspec.lock`, `.fvmrc`, `go.mod`, `.python-version`, `pyproject.toml`, `.tool-versions`, `.sdkmanrc`, `rust-toolchain` and more) and lists every version they ask for and where.
 - **Uses what you already have:** each runtime gets a version picker. It defaults to the newest version already on your computer that meets the project's requirement. A copy from FVM, nvm, pyenv, Homebrew and similar is linked into mise (`mise link`) instead of downloaded again. You can pick any other version, or a download, per project.
 - **Set up all:** writes the chosen versions into `mise.toml` in one click. A tool whose subfolders need different versions gets a `mise.toml` in each of those folders.
+- **Editor setup:** after pinning, point VS Code (`dart.flutterSdkPath`, `dart.sdkPath`, `python.defaultInterpreterPath`, `go.goroot`, Ruby LSP) and Flutter's `android/local.properties` at the pinned SDK. Files with comments are never rewritten, and settings files committed to Git are flagged.
+- **Find Projects:** finds Git repositories with version files in your code folders (Developer, Projects, code…) and adds the ones you pick.
+- **Set Up All Projects:** runs every tracked project's setup after one confirmation.
+- **Preview before writing:** Set up all shows exactly which `mise.toml` lines it will write, and which versions it links instead of downloading.
+- **Outdated pin warning:** when a project's files start asking for a newer version than the one pinned (e.g. after a `pubspec.lock` update), the project shows which file needs what, and Set up all re-pins it.
 - **Pin any version:** the pin form now offers every runtime in the mise registry and all its released versions, not only installed ones. Pinning installs the version if it's missing and writes the exact version (`mise use --pin`).
 
 ## [0.1.0] - 2026-12-05
