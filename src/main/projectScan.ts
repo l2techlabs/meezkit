@@ -1,7 +1,7 @@
 // Finds which runtimes a project folder (and its subfolders) asks for, from the
 // version files each ecosystem already uses: .nvmrc, pubspec.lock, go.mod…
 import { readdir, readFile } from 'node:fs/promises'
-import { join, relative } from 'node:path'
+import { join, relative, sep } from 'node:path'
 import type { DetectedVersion } from '../shared/types'
 
 /** A version requirement read from one file, before it's tied to a folder. */
@@ -219,7 +219,7 @@ export async function scanProject(root: string): Promise<DetectedVersion[]> {
       }
       if (text.length > MAX_FILE_BYTES) continue
       for (const h of hintsFromFile(name.split('/').pop()!, text)) {
-        found.push({ ...h, spec: toMiseSpec(h.raw), file, dir, relDir: relative(root, dir) || '.' })
+        found.push({ ...h, spec: toMiseSpec(h.raw), file, dir, relDir: relative(root, dir).split(sep).join('/') || '.' })
       }
     }
 

@@ -38,6 +38,13 @@ export function groupDetected(detected: DetectedVersion[]): [string, SpecGroup[]
   return [...byTool].sort(([a], [b]) => a.localeCompare(b)).map(([tool, groups]) => [tool, [...groups.values()]])
 }
 
+/** A path inside the project as shown in the UI, with / on every OS. */
+export const slash = (p: string): string => p.split(/[\\/]/).join('/')
+
+/** A detected file's location, e.g. `apps/mobile/pubspec.lock`. */
+export const placeLabel = (d: DetectedVersion): string =>
+  `${d.relDir === '.' ? '' : `${d.relDir}/`}${slash(d.file.slice(d.dir.length + 1))}`
+
 export const uniqueDirs = (places: DetectedVersion[]): string[] => [...new Set(places.map((p) => p.dir))]
 
 /** A version the user can pin, and how it gets onto the machine. */
@@ -156,7 +163,7 @@ export function defaultPlan(
 export function describePlan(jobs: PinJob[], project: string): string {
   return jobs
     .map((j) => {
-      const where = j.dir && j.dir !== project ? j.dir.slice(project.length + 1) + '/' : ''
+      const where = j.dir && j.dir !== project ? slash(j.dir.slice(project.length + 1)) + '/' : ''
       const version = j.auto ? autoLabel(j.version) : j.version
       const how = j.linkId ? `  (link from ${j.source ?? 'existing copy'})` : ''
       return `${where}mise.toml  ${j.tool} = ${version}${how}`

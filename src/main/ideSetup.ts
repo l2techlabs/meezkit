@@ -69,6 +69,21 @@ function vscodeKeys(tool: string, installPath: string): Record<string, unknown> 
 const propValue = (v: string): string => v.replace(/\\/g, '\\\\').replace(/:/g, '\\:')
 const unpropValue = (v: string): string => v.replace(/\\(.)/g, '$1')
 
+/** Sets `key=value` in a .properties file's text, replacing an existing line or appending one. */
+export function setProperty(text: string, key: string, value: string): string {
+  const line = `${key}=${propValue(value)}`
+  const lines = text.split('\n')
+  const i = lines.findIndex((l) => {
+    const eq = l.indexOf('=')
+    return eq > 0 && l.slice(0, eq).trim() === key
+  })
+  if (i >= 0) {
+    lines[i] = line + (lines[i].endsWith('\r') ? '\r' : '')
+    return lines.join('\n')
+  }
+  return `${text.replace(/\n?$/, '\n')}${line}\n`
+}
+
 async function readText(file: string): Promise<string | null> {
   try {
     return await readFile(file, 'utf8')
@@ -168,11 +183,7 @@ export async function applyIdeSettings(project: string, keys: string[]): Promise
       await writeFile(file, JSON.stringify(obj, null, 2) + '\n', 'utf8')
     } else {
       let next = text
-      for (const s of list) {
-        const line = `${s.key}=${propValue(s.value)}`
-        const re = new RegExp(`^${s.key.replace(/\./g, '\\.')}\\s*=.*$`, 'm')
-        next = re.test(next) ? next.replace(re, line) : `${next.replace(/\n?$/, '\n')}${line}\n`
-      }
+      for (const s of list) next = setProperty(next, s.key, s.value)
       if (!existsSync(file)) throw new Error(`${rel} no longer exists.`)
       await writeFile(file, next, 'utf8')
     }

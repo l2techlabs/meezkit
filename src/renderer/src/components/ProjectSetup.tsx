@@ -13,6 +13,7 @@ import {
   groupDetected,
   loadLinkChoices,
   meetsAll,
+  placeLabel,
   setupPlan,
   uniqueDirs,
   type Choice,
@@ -109,7 +110,7 @@ export function DetectedSection({
                 </b>{' '}
                 is pinned, but{' '}
                 {d.unmet
-                  .map((u) => `${u.relDir === '.' ? '' : `${u.relDir}/`}${u.file.slice(u.dir.length + 1)} needs ${u.raw}`)
+                  .map((u) => `${placeLabel(u)} needs ${u.raw}`)
                   .join('; ')}
                 . Pick a newer version below and pin it, or use Set up all.
               </div>
@@ -218,8 +219,7 @@ function SpecRow({
         <ul className="font-mono text-[11px] text-neutral-500">
           {places.map((p) => (
             <li key={p.file + p.raw} className={cn('truncate', unmet.includes(p) && 'text-amber-700 dark:text-amber-300')}>
-              {p.relDir === '.' ? '' : `${p.relDir}/`}
-              {p.file.slice(p.dir.length + 1)}
+              {placeLabel(p)}
               {unmet.includes(p) && ` — needs ${p.raw}`}
             </li>
           ))}
