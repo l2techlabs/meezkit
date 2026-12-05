@@ -40,3 +40,57 @@ export function compareVersions(a: string, b: string): number {
   }
   return 0
 }
+
+const segs = (v: string): number[] => v.replace(/^v/, '').split('.').map((n) => parseInt(n, 10)).filter((n) => !Number.isNaN(n))
+
+/** `1.4.2` → `1.5` style upper bound for `~`/`~>`: drop the last segment, bump the one before it. */
+function bumpPrefix(v: string, keep: number): string {
+  const p = segs(v).slice(0, Math.max(1, keep))
+  p[p.length - 1]++
+  return p.join('.')
+}
+
+/** True when `version` starts with `prefix` segment by segment ("20" matches "20.11.1", not "201.0"). */
+const hasPrefix = (version: string, prefix: string): boolean =>
+  version === prefix || version.startsWith(prefix + '.') || version.startsWith(prefix + '-')
+
+/**
+ * Whether a concrete version meets a requirement written in a project file
+ * (`^3.5.0`, `>=3.8 <3.12`, `~> 3.2`, `18.x`, `20`, `lts/iron`…).
+ * Requirements it can't judge (channels, `lts`, odd syntax) count as met.
+ */
+export function satisfies(version: string, requirement: string): boolean {
+  const v = version.replace(/^v(?=\d)/, '')
+  return requirement
+    .replace(/^(['"])(.*)\1$/, '$2')
+    .split('||')
+    .some((alt) => {
+      const parts = alt.trim().replace(/(>=|<=|==|~>|[<>=^~])\s+/g, '$1').split(/[\s,]+/).filter(Boolean)
+      if (!parts.length) return true
+      return parts.every((part) => {
+        const m = /^(>=|<=|==|~>|[<>=^~])?v?(.*)$/.exec(part)!
+        const op = m[1] ?? ''
+        const target = m[2].replace(/\.[x*]$/i, '').replace(/^[x*]$/i, '')
+        if (!target) return true
+        if (!/^\d/.test(target)) return op ? true : hasPrefix(v, target) || !/\d/.test(target)
+        if (!/^\d/.test(v)) return true
+        const cmp = compareVersions(v, target)
+        switch (op) {
+          case '>=': return cmp >= 0
+          case '>': return cmp > 0
+          case '<=': return cmp <= 0
+          case '<': return cmp < 0
+          case '^': {
+            const t = segs(target)
+            const upper = t[0] === 0 && t.length > 1 ? `0.${t[1] + 1}` : `${t[0] + 1}`
+            return cmp >= 0 && compareVersions(v, upper) < 0
+          }
+          case '~':
+          case '~>':
+            return cmp >= 0 && compareVersions(v, bumpPrefix(target, segs(target).length - 1)) < 0
+          default: // '', '=', '==': exact, or a prefix like 20 / 3.11
+            return hasPrefix(v, target)
+        }
+      })
+    })
+}

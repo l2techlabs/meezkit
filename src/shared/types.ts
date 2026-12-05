@@ -88,6 +88,19 @@ export interface ProjectTool {
   pinnedHere: boolean
 }
 
+/** A runtime version a file inside a project asks for (.nvmrc, pubspec.lock, go.mod…). */
+export interface DetectedVersion {
+  tool: string
+  /** As written in the file, e.g. `>=3.41.0` */
+  raw: string
+  /** What to pass to `mise use --pin`, e.g. `3`; null when it can't be mapped automatically */
+  spec: string | null
+  file: string
+  dir: string
+  /** `dir` relative to the project, `.` for the project folder itself */
+  relDir: string
+}
+
 export interface ProjectInfo {
   path: string
   name: string
@@ -371,6 +384,7 @@ export const IPC = {
   projectUnuse: 'projects:unuse',
   projectTrust: 'projects:trust',
   projectInstall: 'projects:install',
+  projectDetect: 'projects:detect',
   revealPath: 'shell:reveal',
   cleanerScan: 'cleaner:scan',
   cleanerCancel: 'cleaner:cancel',
@@ -437,7 +451,10 @@ export interface MeezKitApi {
   projectsAdd(): Promise<Result<string[]>>
   projectsRemove(path: string): Promise<Result<string[]>>
   projectInspect(path: string): Promise<ProjectInfo>
-  projectUse(path: string, tool: string, version: string): Promise<Result<JobResult>>
+  /** `mise use --pin tool@version` in the project, or in `dir` (a folder inside it); installs the version if needed */
+  projectUse(path: string, tool: string, version: string, dir?: string): Promise<Result<JobResult>>
+  /** Runtime versions the project's own files (and its subfolders') ask for */
+  projectDetect(path: string): Promise<Result<DetectedVersion[]>>
   projectUnuse(path: string, tool: string, configPath: string): Promise<Result<JobResult>>
   projectTrust(path: string): Promise<Result<JobResult>>
   /** Installs every tool version the project's config asks for (`mise install` in that folder) */

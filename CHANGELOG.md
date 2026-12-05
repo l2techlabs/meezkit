@@ -4,6 +4,13 @@ All notable changes to MeezKit are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Projects
+
+- **Runtimes this project uses:** MeezKit reads the version files already in a project and its subfolders (`.nvmrc`, `package.json` engines and `packageManager`, `pubspec.lock`, `.fvmrc`, `go.mod`, `.python-version`, `pyproject.toml`, `.tool-versions`, `.sdkmanrc`, `rust-toolchain` and more) and lists every version they ask for and where.
+- **Uses what you already have:** each runtime gets a version picker. It defaults to the newest version already on your computer that meets the project's requirement. A copy from FVM, nvm, pyenv, Homebrew and similar is linked into mise (`mise link`) instead of downloaded again. You can pick any other version, or a download, per project.
+- **Set up all:** writes the chosen versions into `mise.toml` in one click. A tool whose subfolders need different versions gets a `mise.toml` in each of those folders.
+- **Pin any version:** the pin form now offers every runtime in the mise registry and all its released versions, not only installed ones. Pinning installs the version if it's missing and writes the exact version (`mise use --pin`).
+
 ## [0.1.0] - 2026-12-05
 
 First public release of MeezKit, for macOS, Windows and Linux.

@@ -1,12 +1,14 @@
 import { BrowserWindow, dialog, ipcMain, nativeTheme, shell, type IpcMainInvokeEvent } from 'electron'
 import { existsSync, statSync } from 'node:fs'
-import { basename, isAbsolute } from 'node:path'
+import { basename, isAbsolute, relative } from 'node:path'
+import { realpath } from 'node:fs/promises'
 import { IPC, type ProjectInfo, type Result } from '../shared/types'
 import * as mise from './miseService'
 import * as store from './configStore'
 import { statfs } from 'node:fs/promises'
 import { cancelScan, defaultScanners, runClean, runScan } from './cleaner/engine'
 import * as extras from './miseExtras'
+import { scanProject } from './projectScan'
 import { listDir, moveToTrash, sizeOf } from './diskExplorer'
 import { updateTray } from './tray'
 import { HOME } from './platform'
@@ -124,15 +126,31 @@ export function registerIpc(): void {
     if (!exists) return { path, name, exists, tools: [], error: 'Folder no longer exists.' }
     return { name, exists, ...(await mise.inspectProject(path)) }
   })
-  handle(IPC.projectUse, (e, path: string, tool: string, version: string) =>
+  handle(IPC.projectUse, (e, path: string, tool: string, version: string, dir?: unknown) =>
     wrap(async () => {
       await assertProject(path)
       assertTool(tool)
       assertVersion(version)
-      return mise.streamMise(e.sender, ['use', `${tool}@${version}`], {
-        cwd: path,
-        label: `Pin ${tool}@${version} in ${basename(path)}`
+      // A subfolder (e.g. one app in a monorepo) must really be inside the project, symlinks resolved.
+      let cwd = path
+      if (dir !== undefined && dir !== path) {
+        if (typeof dir !== 'string' || !isAbsolute(dir)) throw new Error('Invalid folder.')
+        const [realDir, realRoot] = await Promise.all([realpath(dir), realpath(path)])
+        if (!mise.isInside(realDir, realRoot)) throw new Error('That folder is not inside the project.')
+        cwd = realDir
+      }
+      const where = cwd === path ? basename(path) : relative(path, cwd) || basename(path)
+      // --pin writes the exact release (e.g. 20.19.5 for node@20), so everyone on the project gets the same one.
+      return mise.streamMise(e.sender, ['use', '--pin', `${tool}@${version}`], {
+        cwd,
+        label: `Pin ${tool}@${version} in ${where}`
       })
+    })
+  )
+  handle(IPC.projectDetect, (_e, path: string) =>
+    wrap(async () => {
+      await assertProject(path)
+      return scanProject(path)
     })
   )
   handle(IPC.projectUnuse, (e, path: string, tool: string, configPath: string) =>
