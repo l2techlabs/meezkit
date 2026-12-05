@@ -1,0 +1,37 @@
+# Keeps dependencies up to date with weekly pull requests:
+# - the pinned GitHub Actions (and their # vX.Y.Z comments)
+# - npm packages, including Electron, which ships Chromium security fixes
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # Only versions that have been out for a few days, so a bad or compromised release can be pulled first.
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 10
+    # TypeScript 7 (the native rewrite) isn't supported by typescript-eslint yet, and @types/node
+    # must match the Node.js version MeezKit builds with (22). Bump those by hand when ready.
+    ignore:
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+    groups:
+      # Minor and patch updates of build/test tools arrive as one PR.
+      dev-tools:
+        dependency-type: development
+        update-types: [minor, patch]
+        exclude-patterns: ['electron']
+      # Electron gets its own PR, since it changes the runtime the app ships with.
+      electron:
+        patterns: ['electron']

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/l2techlabs/meezkit/security/advisories/new
+    about: Please report security problems privately, not as a public issue.
+  - name: mise itself
+    url: https://github.com/jdx/mise/discussions
+    about: Questions about mise (not MeezKit) belong in mise's own discussions.

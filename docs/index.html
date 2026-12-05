@@ -1,0 +1,870 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MeezKit — developer disk cleaner and runtime manager</title>
+    <meta
+      name="description"
+      content="Reclaim gigabytes of developer bloat and manage every language runtime in one clean kit. Clears package-manager caches and stale build folders, and manages runtimes with mise on macOS, Windows and Linux. Manage Python, Ruby, Node, Flutter, Go and 1,000+ tools, with 1-click setup and no Terminal needed."
+    />
+    <meta name="theme-color" content="#4f3fd8" />
+    <link rel="icon" type="image/png" href="icon.png" />
+    <link rel="apple-touch-icon" href="icon.png" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="MeezKit — developer disk cleaner and runtime manager" />
+    <meta property="og:description" content="Reclaim gigabytes of developer bloat and manage every language runtime in one clean kit. Free and open source." />
+    <meta property="og:url" content="https://l2techlabs.github.io/meezkit/" />
+    <meta property="og:image" content="https://l2techlabs.github.io/meezkit/social-preview.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <script>
+      // Pick light or dark before the first paint: the saved choice, else the system setting.
+      ;(() => {
+        let saved = null
+        try {
+          saved = localStorage.getItem('theme')
+        } catch {}
+        const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+        document.documentElement.classList.toggle('dark', dark)
+      })()
+    </script>
+    <link rel="stylesheet" href="site.css" />
+    <style>
+      html { scroll-behavior: smooth; }
+      body { background: #f7f6ff; }
+      html.dark body { background: #0e0a33; }
+      html { color-scheme: light; }
+      html.dark { color-scheme: dark; }
+      .hero-bg {
+        background:
+          radial-gradient(60% 50% at 85% 10%, rgb(255 255 255 / 0.12) 0%, transparent 60%),
+          radial-gradient(110% 130% at 10% 0%, #8f80ff 0%, #5543dc 45%, #1d1560 85%, #0e0a33 100%);
+      }
+      .float { animation: float 6s ease-in-out infinite; }
+      @keyframes float { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-10px) } }
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        .float { animation: none; }
+      }
+    </style>
+  </head>
+
+  <body class="font-sans text-neutral-900 antialiased selection:bg-deck-400/40 dark:text-white">
+    <!-- Hero -->
+    <header class="hero-bg relative overflow-hidden text-white">
+      <nav class="mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
+        <a href="#" class="flex items-center gap-2.5 font-semibold tracking-tight">
+          <img src="icon.png" alt="" class="size-9" width="36" height="36" />
+          <span class="text-lg">MeezKit</span>
+        </a>
+        <div class="flex items-center gap-1 text-sm text-white/80 sm:gap-2">
+          <a href="#features" class="hidden rounded-full px-3 py-1.5 hover:bg-white/10 hover:text-white sm:block">Features</a>
+          <a href="#install" class="hidden rounded-full px-3 py-1.5 hover:bg-white/10 hover:text-white sm:block">Install</a>
+          <button
+            type="button"
+            data-theme-toggle
+            aria-label="Switch to dark theme"
+            class="glass flex size-8 items-center justify-center rounded-full text-white hover:bg-white/15"
+          >
+            <svg class="size-4 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+            <svg class="hidden size-4 dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+          </button>
+          <a
+            href="https://github.com/l2techlabs/meezkit"
+            class="glass flex items-center gap-2 rounded-full px-3.5 py-1.5 font-medium text-white hover:bg-white/15"
+          >
+            <svg class="size-4" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
+            </svg>
+            GitHub
+          </a>
+        </div>
+      </nav>
+
+      <div class="mx-auto max-w-6xl px-4 pt-10 pb-16 text-center sm:px-6 sm:pt-16">
+        <img
+          src="icon.png"
+          alt="MeezKit app icon"
+          width="160"
+          height="160"
+          class="float mx-auto size-32 drop-shadow-[0_24px_40px_rgba(10,5,50,0.55)] sm:size-40"
+        />
+        <a
+          href="https://github.com/l2techlabs/meezkit/releases/tag/v0.1.0"
+          class="glass mt-6 inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-xs font-medium text-white/90 hover:bg-white/15"
+        >
+          <span class="rounded-full bg-white px-2 py-px text-[10px] font-bold text-deck-700">NEW</span>
+          v0.1.0 is out · macOS, Windows &amp; Linux →
+        </a>
+        <p class="mt-5 text-sm font-semibold tracking-[0.2em] text-deck-200 uppercase">MeezKit</p>
+        <h1 class="mx-auto mt-3 max-w-4xl text-4xl leading-[1.08] font-extrabold tracking-tight text-balance sm:text-6xl">
+          Reclaim gigabytes of developer bloat and manage every language runtime in <span class="text-deck-200">one clean kit</span>
+        </h1>
+
+        <ul class="mx-auto mt-8 flex max-w-2xl flex-wrap justify-center gap-2.5" aria-label="What MeezKit cleans and manages">
+          <li class="glass rounded-full px-4 py-1.5 text-sm font-medium">Package caches</li>
+          <li class="glass rounded-full px-4 py-1.5 text-sm font-medium">node_modules</li>
+          <li class="glass rounded-full px-4 py-1.5 text-sm font-medium">Xcode</li>
+          <li class="glass rounded-full px-4 py-1.5 text-sm font-medium">Android</li>
+          <li class="glass rounded-full px-4 py-1.5 text-sm font-medium">Docker</li>
+          <li class="glass rounded-full px-4 py-1.5 text-sm font-medium">AI models</li>
+          <li class="glass rounded-full px-4 py-1.5 text-sm font-medium">+ mise runtimes</li>
+        </ul>
+
+        <div class="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <div class="relative inline-flex w-full rounded-2xl bg-white text-left text-deck-700 shadow-[0_12px_40px_rgba(15,8,60,0.45)] sm:w-auto" data-download>
+            <a
+              href="https://github.com/l2techlabs/meezkit/releases/latest/download/MeezKit-arm64.dmg"
+              data-dl-primary
+              class="inline-flex flex-1 items-center justify-center gap-2.5 rounded-l-2xl py-3 pr-5 pl-7 transition hover:bg-deck-50 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-white/50"
+            >
+              <svg class="size-5 shrink-0" data-os-icon="mac" viewBox="0 0 384 512" fill="currentColor" aria-hidden="true"><path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg>
+              <svg class="hidden size-5 shrink-0" data-os-icon="win" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M0 3.5 9.8 2.1v9.4H0zm11-1.6L24 0v11.5H11zM0 12.5h9.8v9.4L0 20.5zm11 0h13V24l-13-1.9z"/></svg>
+              <svg class="hidden size-5 shrink-0" data-os-icon="linux" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg>
+              <span class="flex flex-col items-start leading-tight">
+                <span class="text-base font-semibold" data-dl-title>Download for macOS</span>
+                <span class="text-xs font-medium text-deck-600/80" data-dl-label>Apple Silicon (M1 and later)</span>
+              </span>
+            </a>
+            <button
+              type="button"
+              data-dl-toggle
+              aria-expanded="false"
+              aria-controls="dl-menu-hero"
+              aria-label="All downloads"
+              class="flex items-center rounded-r-2xl border-l border-deck-200 px-3.5 transition hover:bg-deck-50 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-white/50"
+            >
+              <svg class="size-4 transition-[rotate]" data-dl-chevron viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
+              </svg>
+            </button>
+            <div
+              id="dl-menu-hero"
+              data-dl-menu
+              hidden
+              class="absolute top-full right-0 z-20 mt-2 max-h-[70vh] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl bg-white p-1.5 text-sm text-neutral-800 shadow-2xl ring-1 ring-black/10"
+            >
+              <div class="px-3 pt-2 pb-1 text-[10px] font-bold tracking-wider text-neutral-400 uppercase">macOS</div>
+              <a href="https://github.com/l2techlabs/meezkit/releases/latest/download/MeezKit-arm64.dmg" data-build="mac-arm64" class="flex items-center justify-between gap-3 rounded-lg px-3 py-2 hover:bg-deck-50 focus-visible:bg-deck-50 focus-visible:outline-none">
+                <span><span class="block font-semibold">Apple Silicon</span><span class="text-xs text-neutral-500">M1 and later · .dmg</span></span>
+                <span class="hidden shrink-0 rounded-full bg-deck-50 px-2 py-0.5 text-[10px] font-bold whitespace-nowrap text-deck-700 uppercase" data-dl-yours>This device</span>
+              </a>
+              <a href="https://github.com/l2techlabs/meezkit/releases/latest/download/MeezKit-x64.dmg" data-build="mac-x64" class="flex items-center justify-between gap-3 rounded-lg px-3 py-2 hover:bg-deck-50 focus-visible:bg-deck-50 focus-visible:outline-none">
+                <span><span class="block font-semibold">Intel</span><span class="text-xs text-neutral-500">Intel-based Macs · .dmg</span></span>
+                <span class="hidden shrink-0 rounded-full bg-deck-50 px-2 py-0.5 text-[10px] font-bold whitespace-nowrap text-deck-700 uppercase" data-dl-yours>This device</span>
+              </a>
+              <div class="px-3 pt-2 pb-1 text-[10px] font-bold tracking-wider text-neutral-400 uppercase">Windows</div>
+              <a href="https://github.com/l2techlabs/meezkit/releases/latest/download/MeezKit-Setup.exe" data-build="win" class="flex items-center justify-between gap-3 rounded-lg px-3 py-2 hover:bg-deck-50 focus-visible:bg-deck-50 focus-visible:outline-none">
+                <span><span class="block font-semibold">Installer</span><span class="text-xs text-neutral-500">Windows 10/11 · x64 & ARM · .exe</span></span>
+                <span class="hidden shrink-0 rounded-full bg-deck-50 px-2 py-0.5 text-[10px] font-bold whitespace-nowrap text-deck-700 uppercase" data-dl-yours>This device</span>
+              </a>
+              <div class="px-3 pt-2 pb-1 text-[10px] font-bold tracking-wider text-neutral-400 uppercase">Linux</div>
+              <a href="https://github.com/l2techlabs/meezkit/releases/latest/download/MeezKit-x86_64.AppImage" data-build="linux-x64" class="flex items-center justify-between gap-3 rounded-lg px-3 py-2 hover:bg-deck-50 focus-visible:bg-deck-50 focus-visible:outline-none">
+                <span><span class="block font-semibold">AppImage · x64</span><span class="text-xs text-neutral-500">Runs on most distros</span></span>
+                <span class="hidden shrink-0 rounded-full bg-deck-50 px-2 py-0.5 text-[10px] font-bold whitespace-nowrap text-deck-700 uppercase" data-dl-yours>This device</span>
+              </a>
+              <a href="https://github.com/l2techlabs/meezkit/releases/latest" data-build="linux-deb-x64" class="flex items-center justify-between gap-3 rounded-lg px-3 py-2 hover:bg-deck-50 focus-visible:bg-deck-50 focus-visible:outline-none">
+                <span><span class="block font-semibold">.deb · x64</span><span class="text-xs text-neutral-500">Debian, Ubuntu, Mint…</span></span>
+                <span class="hidden shrink-0 rounded-full bg-deck-50 px-2 py-0.5 text-[10px] font-bold whitespace-nowrap text-deck-700 uppercase" data-dl-yours>This device</span>
+              </a>
+              <a href="https://github.com/l2techlabs/meezkit/releases/latest/download/MeezKit-arm64.AppImage" data-build="linux-arm64" class="flex items-center justify-between gap-3 rounded-lg px-3 py-2 hover:bg-deck-50 focus-visible:bg-deck-50 focus-visible:outline-none">
+                <span><span class="block font-semibold">AppImage · ARM64</span><span class="text-xs text-neutral-500">Raspberry Pi 4/5, ARM laptops</span></span>
+                <span class="hidden shrink-0 rounded-full bg-deck-50 px-2 py-0.5 text-[10px] font-bold whitespace-nowrap text-deck-700 uppercase" data-dl-yours>This device</span>
+              </a>
+              <a href="https://github.com/l2techlabs/meezkit/releases/latest" data-build="linux-deb-arm64" class="flex items-center justify-between gap-3 rounded-lg px-3 py-2 hover:bg-deck-50 focus-visible:bg-deck-50 focus-visible:outline-none">
+                <span><span class="block font-semibold">.deb · ARM64</span><span class="text-xs text-neutral-500">Debian/Ubuntu on ARM</span></span>
+                <span class="hidden shrink-0 rounded-full bg-deck-50 px-2 py-0.5 text-[10px] font-bold whitespace-nowrap text-deck-700 uppercase" data-dl-yours>This device</span>
+              </a>
+              <div class="my-1 border-t border-black/10"></div>
+              <a href="https://github.com/l2techlabs/meezkit/releases/latest" class="block rounded-lg px-3 py-2 text-xs text-neutral-600 hover:bg-deck-50 focus-visible:bg-deck-50 focus-visible:outline-none">
+                .zip files, checksums &amp; release notes →
+              </a>
+            </div>
+          </div>
+          <a
+            href="https://github.com/l2techlabs/meezkit"
+            class="glass inline-flex w-full items-center justify-center gap-2.5 rounded-2xl px-7 py-4 text-base font-semibold text-white transition hover:-translate-y-0.5 hover:bg-white/15 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-white/50 sm:w-auto"
+          >
+            <svg class="size-5" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
+            </svg>
+            View on GitHub
+          </a>
+        </div>
+        <p class="mt-4 text-sm text-white/65" data-dl-hint>Free &amp; open source · macOS, Windows &amp; Linux · MIT licensed</p>
+
+        <div class="relative mx-auto mt-14 max-w-5xl">
+          <div class="absolute -inset-x-10 -bottom-10 top-10 rounded-[3rem] bg-deck-400/30 blur-3xl" aria-hidden="true"></div>
+          <img
+            src="screenshot-cleanup-light.jpg"
+            alt="MeezKit Dev Cleaner: 111 GB found across package caches, stale build folders, Xcode, Android, IDE caches, AI models, installers and logs"
+            width="2720"
+            height="1880"
+            class="relative w-full rounded-2xl ring-1 ring-white/15 shadow-2xl dark:hidden"
+          />
+          <img
+            src="screenshot-cleanup.jpg"
+            alt="MeezKit Dev Cleaner: 111 GB found across package caches, stale build folders, Xcode, Android, IDE caches, AI models, installers and logs"
+            width="2720"
+            height="1880"
+            class="relative w-full rounded-2xl ring-1 ring-white/15 shadow-2xl hidden dark:block"
+          />
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- Feature summary -->
+      <section id="features" class="mx-auto max-w-6xl scroll-mt-8 px-4 py-20 sm:px-6 sm:py-28">
+        <div class="mx-auto max-w-2xl text-center">
+          <h2 class="text-3xl font-bold tracking-tight sm:text-4xl">A cleaner and a runtime manager, in one kit</h2>
+          <p class="mt-4 text-lg text-neutral-600 dark:text-white/70">
+            Developer tools leave gigabytes behind. MeezKit finds them, shows you exactly what each one is, and clears only what you pick. Then it keeps your runtimes tidy with <code class="font-mono text-deck-600 dark:text-deck-200">mise</code>.
+          </p>
+        </div>
+
+        <div class="mt-14 grid gap-5 md:grid-cols-3">
+          <article class="rounded-3xl border border-deck-900/10 dark:border-white/10 bg-white dark:bg-white/[0.04] p-7">
+            <div class="flex size-12 items-center justify-center rounded-2xl bg-deck-500/12 dark:bg-deck-500/25 text-deck-600 dark:text-deck-200 ring-1 ring-deck-300/30"><svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></div>
+            <h3 class="mt-5 text-xl font-semibold">Dev Cleaner</h3>
+            <p class="mt-2 leading-relaxed text-neutral-600 dark:text-white/70">Package caches, stale <code class="font-mono text-deck-600 dark:text-deck-200">node_modules</code> / <code class="font-mono text-deck-600 dark:text-deck-200">target</code> / <code class="font-mono text-deck-600 dark:text-deck-200">.venv</code>, Xcode and Android leftovers, Docker, IDE caches, AI models, installers, logs and old runtimes — scanned live, reviewed before anything is removed.</p>
+          </article>
+          <article class="rounded-3xl border border-deck-900/10 dark:border-white/10 bg-white dark:bg-white/[0.04] p-7">
+            <div class="flex size-12 items-center justify-center rounded-2xl bg-deck-500/12 dark:bg-deck-500/25 text-deck-600 dark:text-deck-200 ring-1 ring-deck-300/30"><svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18M3 6h12M3 18h7"/></svg></div>
+            <h3 class="mt-5 text-xl font-semibold">Disk Explorer</h3>
+            <p class="mt-2 leading-relaxed text-neutral-600 dark:text-white/70">See what’s using space in your home folder, biggest first. Drill into any folder, show it in Finder, or move it to the Trash.</p>
+          </article>
+          <article class="rounded-3xl border border-deck-900/10 dark:border-white/10 bg-white dark:bg-white/[0.04] p-7">
+            <div class="flex size-12 items-center justify-center rounded-2xl bg-deck-500/12 dark:bg-deck-500/25 text-deck-600 dark:text-deck-200 ring-1 ring-deck-300/30"><svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.5"/><rect x="3" y="11" width="18" height="5" rx="1.5"/><path d="M7 20h10"/></svg></div>
+            <h3 class="mt-5 text-xl font-semibold">Runtimes &amp; projects</h3>
+            <p class="mt-2 leading-relaxed text-neutral-600 dark:text-white/70">Install Python, Node, Ruby, Flutter, Go, Java and 1,000+ tools with mise. Pin versions per project, run tasks, edit env vars, and upgrade everything from one place.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- Feature detail rows -->
+      <section class="mx-auto max-w-6xl space-y-24 px-4 pb-24 sm:px-6 sm:pb-32">
+        <div class="grid items-center gap-10 lg:grid-cols-5">
+          <div class="lg:col-span-2">
+            <p class="text-sm font-semibold tracking-widest text-deck-600 dark:text-deck-300 uppercase">Scan</p>
+            <h3 class="mt-3 text-3xl font-bold tracking-tight">Watch it find the bloat, live</h3>
+            <ul class="mt-5 space-y-3 text-neutral-700 dark:text-white/75">
+              <li class="flex gap-3"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-deck-300"></span><span>A running total, the folder it’s looking at right now, and a status for each category.</span></li>
+              <li class="flex gap-3"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-deck-300"></span><span>Finds caches from npm, pnpm, Yarn, Bun, pip, uv, Conda, Homebrew, Gradle, Cargo, Go, NuGet, CocoaPods and more.</span></li>
+              <li class="flex gap-3"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-deck-300"></span><span>Xcode DerivedData, old device support and simulator runtimes; unused Android system images; Docker build cache; old JetBrains caches; Hugging Face and Ollama models; forgotten installers and logs.</span></li>
+              <li class="flex gap-3"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-deck-300"></span><span>Works even if you never install mise.</span></li>
+            </ul>
+          </div>
+          <img
+            src="screenshot-scan-light.jpg"
+            alt="MeezKit scanning: 65.6 GB found so far, with a live status per category"
+            width="2720"
+            height="1880"
+            loading="lazy"
+            class="w-full rounded-2xl shadow-2xl ring-1 ring-deck-900/10 dark:ring-white/10 lg:col-span-3 dark:hidden"
+          />
+          <img
+            src="screenshot-scan.jpg"
+            alt="MeezKit scanning: 65.6 GB found so far, with a live status per category"
+            width="2720"
+            height="1880"
+            loading="lazy"
+            class="w-full rounded-2xl shadow-2xl ring-1 ring-deck-900/10 dark:ring-white/10 lg:col-span-3 hidden dark:block"
+          />
+        </div>
+
+        <div class="grid items-center gap-10 lg:grid-cols-5">
+          <img
+            src="screenshot-cleanup-light.jpg"
+            alt="MeezKit review screen listing stale build folders with sizes and how to regenerate them"
+            width="2720"
+            height="1880"
+            loading="lazy"
+            class="order-last w-full rounded-2xl shadow-2xl ring-1 ring-deck-900/10 dark:ring-white/10 lg:order-first lg:col-span-3 dark:hidden"
+          />
+          <img
+            src="screenshot-cleanup.jpg"
+            alt="MeezKit review screen listing stale build folders with sizes and how to regenerate them"
+            width="2720"
+            height="1880"
+            loading="lazy"
+            class="order-last w-full rounded-2xl shadow-2xl ring-1 ring-deck-900/10 dark:ring-white/10 lg:order-first lg:col-span-3 hidden dark:block"
+          />
+          <div class="lg:col-span-2">
+            <p class="text-sm font-semibold tracking-widest text-deck-600 dark:text-deck-300 uppercase">Review</p>
+            <h3 class="mt-3 text-3xl font-bold tracking-tight">Only what’s safe is pre-selected</h3>
+            <ul class="mt-5 space-y-3 text-neutral-700 dark:text-white/75">
+              <li class="flex gap-3"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-deck-300"></span><span>Build folders show the command that brings them back: <code class="font-mono text-deck-600 dark:text-deck-200">npm install</code>, <code class="font-mono text-deck-600 dark:text-deck-200">cargo build</code>, <code class="font-mono text-deck-600 dark:text-deck-200">flutter pub get</code>…</span></li>
+              <li class="flex gap-3"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-deck-300"></span><span>Anything that loses data — models, archives, stopped containers — starts unticked and is marked with a warning.</span></li>
+              <li class="flex gap-3"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-deck-300"></span><span>Folders Git tracks, or that hold a nested repository or signing keys, are never touched.</span></li>
+              <li class="flex gap-3"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-deck-300"></span><span>One click adds anything to your ignore list. Or move cleaned folders to the Trash instead of deleting them.</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="grid items-center gap-10 lg:grid-cols-5">
+          <div class="lg:col-span-2">
+            <p class="text-sm font-semibold tracking-widest text-deck-600 dark:text-deck-300 uppercase">Disk Explorer</p>
+            <h3 class="mt-3 text-3xl font-bold tracking-tight">What’s using my disk?</h3>
+            <ul class="mt-5 space-y-3 text-neutral-700 dark:text-white/75">
+              <li class="flex gap-3"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-deck-300"></span><span>Your home folder, biggest first, with sizes filling in as it measures.</span></li>
+              <li class="flex gap-3"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-deck-300"></span><span>Drill into any folder, show it in Finder, or move it to the Trash.</span></li>
+              <li class="flex gap-3"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-deck-300"></span><span>Free space and your cleaning history sit on the Dev Cleaner start screen.</span></li>
+            </ul>
+          </div>
+          <img
+            src="screenshot-disk-light.jpg"
+            alt="MeezKit Disk Explorer listing home-folder sizes with bars"
+            width="2720"
+            height="1880"
+            loading="lazy"
+            class="w-full rounded-2xl shadow-2xl ring-1 ring-deck-900/10 dark:ring-white/10 lg:col-span-3 dark:hidden"
+          />
+          <img
+            src="screenshot-disk.jpg"
+            alt="MeezKit Disk Explorer listing home-folder sizes with bars"
+            width="2720"
+            height="1880"
+            loading="lazy"
+            class="w-full rounded-2xl shadow-2xl ring-1 ring-deck-900/10 dark:ring-white/10 lg:col-span-3 hidden dark:block"
+          />
+        </div>
+
+        <div class="grid items-center gap-10 lg:grid-cols-5">
+          <img
+            src="screenshot-linking-light.jpg"
+            alt="MeezKit Flutter page with an FVM install linked into mise"
+            width="2720"
+            height="1880"
+            loading="lazy"
+            class="order-last w-full rounded-2xl shadow-2xl ring-1 ring-deck-900/10 dark:ring-white/10 lg:order-first lg:col-span-3 dark:hidden"
+          />
+          <img
+            src="screenshot-linking.jpg"
+            alt="MeezKit Flutter page with an FVM install linked into mise"
+            width="2720"
+            height="1880"
+            loading="lazy"
+            class="order-last w-full rounded-2xl shadow-2xl ring-1 ring-deck-900/10 dark:ring-white/10 lg:order-first lg:col-span-3 hidden dark:block"
+          />
+          <div class="lg:col-span-2">
+            <p class="text-sm font-semibold tracking-widest text-deck-600 dark:text-deck-300 uppercase">Runtimes</p>
+            <h3 class="mt-3 text-3xl font-bold tracking-tight">Every language runtime, one click away</h3>
+            <ul class="mt-5 space-y-3 text-neutral-700 dark:text-white/75">
+              <li class="flex gap-3"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-deck-300"></span><span>Install, uninstall and set global versions of 1,000+ tools from the mise registry.</span></li>
+              <li class="flex gap-3"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-deck-300"></span><span>A Recommended card picks the right one: Flutter’s stable channel, Node LTS, or the latest stable.</span></li>
+              <li class="flex gap-3"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-deck-300"></span><span>Found Python, Node or Flutter installed by Homebrew, pyenv, nvm or FVM? <strong class="text-neutral-900 dark:text-white">Link it to mise</strong> instead of reinstalling.</span></li>
+              <li class="flex gap-3"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-deck-300"></span><span>An Updates page upgrades everything your configs use; Doctor checks your setup.</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="grid items-center gap-10 lg:grid-cols-5">
+          <div class="lg:col-span-2">
+            <p class="text-sm font-semibold tracking-widest text-deck-600 dark:text-deck-300 uppercase">Projects</p>
+            <h3 class="mt-3 text-3xl font-bold tracking-tight">Pin, run and configure each project</h3>
+            <ul class="mt-5 space-y-3 text-neutral-700 dark:text-white/75">
+              <li class="flex gap-3"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-deck-300"></span><span>See which tools a project pins, and pin new versions with <code class="font-mono text-deck-600 dark:text-deck-200">mise use</code>.</span></li>
+              <li class="flex gap-3"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-deck-300"></span><span>Run its <code class="font-mono text-deck-600 dark:text-deck-200">mise</code> tasks with one click and watch the output.</span></li>
+              <li class="flex gap-3"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-deck-300"></span><span>Add or remove environment variables in its <code class="font-mono text-deck-600 dark:text-deck-200">mise.toml</code>.</span></li>
+              <li class="flex gap-3"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-deck-300"></span><span>Untrusted configs are detected, with a one-click Trust button.</span></li>
+            </ul>
+          </div>
+          <img
+            src="screenshot-projects-light.jpg"
+            alt="MeezKit project page with pinned tools, tasks and environment variables"
+            width="2720"
+            height="1880"
+            loading="lazy"
+            class="w-full rounded-2xl shadow-2xl ring-1 ring-deck-900/10 dark:ring-white/10 lg:col-span-3 dark:hidden"
+          />
+          <img
+            src="screenshot-projects.jpg"
+            alt="MeezKit project page with pinned tools, tasks and environment variables"
+            width="2720"
+            height="1880"
+            loading="lazy"
+            class="w-full rounded-2xl shadow-2xl ring-1 ring-deck-900/10 dark:ring-white/10 lg:col-span-3 hidden dark:block"
+          />
+        </div>
+
+        <div class="grid items-center gap-10 lg:grid-cols-5">
+          <img
+            src="screenshot-onboarding-light.jpg"
+            alt="MeezKit welcome screen with a 1-Click Install mise button"
+            width="2720"
+            height="1880"
+            loading="lazy"
+            class="order-last w-full rounded-2xl shadow-2xl ring-1 ring-deck-900/10 dark:ring-white/10 lg:order-first lg:col-span-3 dark:hidden"
+          />
+          <img
+            src="screenshot-onboarding.jpg"
+            alt="MeezKit welcome screen with a 1-Click Install mise button"
+            width="2720"
+            height="1880"
+            loading="lazy"
+            class="order-last w-full rounded-2xl shadow-2xl ring-1 ring-deck-900/10 dark:ring-white/10 lg:order-first lg:col-span-3 hidden dark:block"
+          />
+          <div class="lg:col-span-2">
+            <p class="text-sm font-semibold tracking-widest text-deck-600 dark:text-deck-300 uppercase">Onboarding</p>
+            <h3 class="mt-3 text-3xl font-bold tracking-tight">Zero-Terminal setup</h3>
+            <ul class="mt-5 space-y-3 text-neutral-700 dark:text-white/75">
+              <li class="flex gap-3"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-deck-300"></span><span>No mise yet? <strong class="text-neutral-900 dark:text-white">1-Click Install</strong> uses Homebrew or the official <code class="font-mono text-deck-600 dark:text-deck-200">mise.run</code> script.</span></li>
+              <li class="flex gap-3"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-deck-300"></span><span>One button adds mise to your shell and PATH (zsh, bash, fish or PowerShell), so runtimes work in terminals and VS Code.</span></li>
+              <li class="flex gap-3"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-deck-300"></span><span>A launch-time health check flags anything missing, and never adds duplicate lines.</span></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Trust -->
+      <section id="safety" class="mx-auto max-w-6xl scroll-mt-8 px-4 pb-24 sm:px-6">
+        <div class="mx-auto max-w-2xl text-center">
+          <h2 class="text-3xl font-bold tracking-tight sm:text-4xl">Is MeezKit safe?</h2>
+          <p class="mt-4 text-lg text-neutral-600 dark:text-white/70">
+            MeezKit isn’t code-signed by Apple or Microsoft yet, so your system warns once. Instead, every release comes with proof you can check yourself.
+          </p>
+        </div>
+        <div class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <a href="https://github.com/l2techlabs/meezkit/attestations" class="group rounded-2xl border border-deck-900/10 dark:border-white/10 bg-white dark:bg-white/[0.04] p-5 transition hover:border-deck-400/50 dark:hover:border-deck-300/40 hover:bg-deck-50 dark:hover:bg-white/[0.07]">
+            <div class="flex size-10 items-center justify-center rounded-xl bg-emerald-400/15 text-emerald-700 dark:text-emerald-300"><svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12l2 2 4-4"/><path d="M12 3l7 4v5c0 4.5-3 8-7 9-4-1-7-4.5-7-9V7z"/></svg></div>
+            <h3 class="mt-4 font-semibold">Signed build provenance</h3>
+            <p class="mt-1.5 text-sm leading-relaxed text-neutral-600 dark:text-white/65">Cryptographic proof each installer was built by GitHub Actions from the public source, unchanged since (SLSA Build Level 2).</p>
+            <span class="mt-3 inline-block text-sm text-deck-600 dark:text-deck-200 group-hover:underline">See attestations →</span>
+          </a>
+          <a href="https://github.com/l2techlabs/meezkit/releases/latest" class="group rounded-2xl border border-deck-900/10 dark:border-white/10 bg-white dark:bg-white/[0.04] p-5 transition hover:border-deck-400/50 dark:hover:border-deck-300/40 hover:bg-deck-50 dark:hover:bg-white/[0.07]">
+            <div class="flex size-10 items-center justify-center rounded-xl bg-emerald-400/15 text-emerald-700 dark:text-emerald-300"><svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/><path d="M8.5 11l1.8 1.8L14 9"/></svg></div>
+            <h3 class="mt-4 font-semibold">Scanned by ~70 antivirus engines</h3>
+            <p class="mt-1.5 text-sm leading-relaxed text-neutral-600 dark:text-white/65">Every installer is uploaded to VirusTotal when it’s released. Results are linked in the release notes.</p>
+            <span class="mt-3 inline-block text-sm text-deck-600 dark:text-deck-200 group-hover:underline">See the scans →</span>
+          </a>
+          <a href="https://scorecard.dev/viewer/?uri=github.com/l2techlabs/meezkit" class="group rounded-2xl border border-deck-900/10 dark:border-white/10 bg-white dark:bg-white/[0.04] p-5 transition hover:border-deck-400/50 dark:hover:border-deck-300/40 hover:bg-deck-50 dark:hover:bg-white/[0.07]">
+            <div class="flex size-10 items-center justify-center rounded-xl bg-emerald-400/15 text-emerald-700 dark:text-emerald-300"><svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 18l6-6-6-6"/><path d="M8 6l-6 6 6 6"/></svg></div>
+            <h3 class="mt-4 font-semibold">Open source, built in public</h3>
+            <p class="mt-1.5 text-sm leading-relaxed text-neutral-600 dark:text-white/65">All code is public, scanned by CodeQL and rated by the OpenSSF Scorecard. Releases need a maintainer’s approval.</p>
+            <span class="mt-3 inline-block text-sm text-deck-600 dark:text-deck-200 group-hover:underline">See the Scorecard →</span>
+          </a>
+          <a href="https://github.com/l2techlabs/meezkit#is-meezkit-safe" class="group rounded-2xl border border-deck-900/10 dark:border-white/10 bg-white dark:bg-white/[0.04] p-5 transition hover:border-deck-400/50 dark:hover:border-deck-300/40 hover:bg-deck-50 dark:hover:bg-white/[0.07]">
+            <div class="flex size-10 items-center justify-center rounded-xl bg-emerald-400/15 text-emerald-700 dark:text-emerald-300"><svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><path d="M3 3l18 18"/></svg></div>
+            <h3 class="mt-4 font-semibold">No tracking</h3>
+            <p class="mt-1.5 text-sm leading-relaxed text-neutral-600 dark:text-white/65">No analytics, no accounts. Nothing about you or your projects leaves your computer.</p>
+            <span class="mt-3 inline-block text-sm text-deck-600 dark:text-deck-200 group-hover:underline">How to verify →</span>
+          </a>
+        </div>
+
+        <!-- Live evidence for the latest release, read from GitHub's public API -->
+        <div class="mt-6 flex flex-wrap items-center justify-center gap-2 text-xs text-neutral-600 dark:text-white/70">
+          <a href="https://scorecard.dev/viewer/?uri=github.com/l2techlabs/meezkit"><img src="https://api.scorecard.dev/projects/github.com/l2techlabs/meezkit/badge" alt="OpenSSF Scorecard" height="20" /></a>
+          <a href="https://www.bestpractices.dev/projects/17507"><img src="https://www.bestpractices.dev/projects/17507/badge" alt="OpenSSF Best Practices: passing" height="20" /></a>
+          <a href="https://slsa.dev/spec/v1.0/levels#build-l2"><img src="https://slsa.dev/images/gh-badge-level2.svg" alt="SLSA Build Level 2" height="20" /></a>
+          <span class="border border-deck-900/12 bg-deck-900/5 dark:border-white/16 dark:bg-white/8 rounded-full px-3 py-1">CodeQL code scanning</span>
+          <span class="border border-deck-900/12 bg-deck-900/5 dark:border-white/16 dark:bg-white/8 rounded-full px-3 py-1">Secret scanning + push protection</span>
+          <span class="border border-deck-900/12 bg-deck-900/5 dark:border-white/16 dark:bg-white/8 rounded-full px-3 py-1">Dependabot security updates</span>
+        </div>
+
+        <div class="mt-10 grid gap-5 lg:grid-cols-5">
+          <div class="min-w-0 rounded-3xl border border-deck-900/10 dark:border-white/10 bg-white dark:bg-white/[0.04] p-5 sm:p-6 lg:col-span-3">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 class="text-xl font-semibold">Verify your download</h3>
+              <span class="text-xs text-neutral-500 dark:text-white/55" data-verify-release>Loading the latest release…</span>
+            </div>
+            <p class="mt-2 text-sm leading-relaxed text-neutral-600 dark:text-white/65">
+              After downloading, compare the file’s fingerprint (SHA-256) with the one below. If they match, it’s exactly the file GitHub Actions built.
+            </p>
+            <div class="mt-4 flex items-center justify-between gap-3 rounded-xl bg-deck-50 dark:bg-black/40 px-4 py-3 font-mono text-[13px] ring-1 ring-deck-900/10 dark:ring-white/10">
+              <code class="min-w-0 truncate"><span class="text-deck-600 dark:text-deck-300 select-none">$ </span><span data-verify-cmd>shasum -a 256 ~/Downloads/MeezKit-arm64.dmg</span></code>
+              <button type="button" data-copy-from="[data-verify-cmd]" class="shrink-0 rounded-md px-2 py-1 font-sans text-xs font-medium text-neutral-600 dark:text-white/70 hover:bg-deck-900/5 dark:hover:bg-white/10 hover:text-neutral-900 dark:hover:text-white">Copy</button>
+            </div>
+            <div class="mt-4 overflow-x-auto">
+              <table class="w-full text-left text-sm max-sm:block sm:min-w-[34rem]">
+                <thead class="text-[11px] tracking-wide text-neutral-500 dark:text-white/45 uppercase max-sm:hidden">
+                  <tr><th class="py-2 pr-3 font-semibold">File</th><th class="py-2 pr-3 font-semibold">SHA-256</th><th class="py-2 font-semibold">Antivirus scan</th></tr>
+                </thead>
+                <tbody data-verify-rows class="divide-y divide-deck-900/10 dark:divide-white/10 max-sm:block">
+                  <tr><td colspan="3" class="py-3 text-neutral-500 dark:text-white/55">Checksums load from the <a class="text-deck-600 dark:text-deck-200 underline" href="https://github.com/l2techlabs/meezkit/releases/latest">latest release</a>.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="mt-4 text-xs leading-relaxed text-neutral-500 dark:text-white/50">
+              Advanced: every file also has a signed provenance attestation. Check it with
+              <code class="font-mono text-deck-600 dark:text-deck-200">gh attestation verify &lt;file&gt; --repo l2techlabs/meezkit</code>.
+            </p>
+          </div>
+
+          <div class="min-w-0 rounded-3xl border border-deck-900/10 dark:border-white/10 bg-white dark:bg-white/[0.04] p-5 sm:p-6 lg:col-span-2">
+            <h3 class="text-xl font-semibold">What MeezKit connects to</h3>
+            <p class="mt-2 text-sm text-neutral-600 dark:text-white/65">No analytics, no accounts, no tracking. Only these, and only to do its job:</p>
+            <ul class="mt-4 space-y-3 text-sm">
+              <li><span class="font-medium">mise and its tool sources</span><span class="block text-neutral-500 dark:text-white/55">Version lists and downloads when you install runtimes (python.org, nodejs.org, GitHub…).</span></li>
+              <li><span class="font-medium">GitHub</span><span class="block text-neutral-500 dark:text-white/55">MeezKit update checks, and release notes for tools published there.</span></li>
+              <li><span class="font-medium">endoflife.date</span><span class="block text-neutral-500 dark:text-white/55">Support status and end-of-life dates.</span></li>
+              <li><span class="font-medium">nodejs.org · flutter.dev</span><span class="block text-neutral-500 dark:text-white/55">Node LTS names, and Flutter’s current stable version.</span></li>
+            </ul>
+            <p class="mt-4 text-xs leading-relaxed text-neutral-500 dark:text-white/50">The same list is in the app under <em>About MeezKit</em>. Scanning and cleaning run entirely on your computer: your files, settings and projects never leave it.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Install -->
+      <section id="install" class="scroll-mt-8 border-t border-deck-900/10 dark:border-white/10 bg-gradient-to-b from-deck-50 dark:from-deck-900/60 to-white dark:to-deck-950">
+        <div class="mx-auto max-w-4xl px-4 py-20 sm:px-6 sm:py-28">
+          <h2 class="text-center text-3xl font-bold tracking-tight sm:text-4xl">Get started in two steps</h2>
+
+          <ol class="mt-12 grid gap-5 md:grid-cols-2">
+            <li class="rounded-3xl border border-deck-900/10 dark:border-white/10 bg-white dark:bg-white/[0.04] p-7">
+              <span class="flex size-9 items-center justify-center rounded-full bg-deck-500 text-sm font-bold">1</span>
+              <h3 class="mt-4 text-lg font-semibold">Download &amp; open MeezKit</h3>
+              <p class="mt-1.5 text-neutral-600 dark:text-white/70">
+                macOS: drag MeezKit into Applications. Windows: run the installer. Linux: run the AppImage or install the <code class="font-mono text-deck-600 dark:text-deck-200">.deb</code>.
+              </p>
+              <p class="mt-3 rounded-xl bg-amber-400/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-100 ring-1 ring-amber-500/30 dark:ring-amber-300/25">
+                <strong>First launch:</strong> builds aren’t code-signed yet, so you’ll see a warning once. <strong>macOS:</strong> click Done, then System Settings → Privacy &amp; Security → <strong>Open Anyway</strong>. <strong>Windows:</strong> More info → <strong>Run anyway</strong>.
+              </p>
+            </li>
+            <li class="rounded-3xl border border-deck-900/10 dark:border-white/10 bg-white dark:bg-white/[0.04] p-7">
+              <span class="flex size-9 items-center justify-center rounded-full bg-deck-500 text-sm font-bold">2</span>
+              <h3 class="mt-4 text-lg font-semibold">Scan — and set up mise when you want it</h3>
+              <p class="mt-1.5 text-neutral-600 dark:text-white/70">
+                Click <strong class="text-neutral-900 dark:text-white">Scan</strong> to see what you can reclaim. For runtimes, click <strong class="text-neutral-900 dark:text-white">1-Click Install mise</strong>; MeezKit can also add it to your Terminal and VS Code PATH. No Terminal needed.
+              </p>
+              <p class="mt-4 text-sm text-neutral-500 dark:text-white/55">Prefer doing it yourself?</p>
+              <div class="mt-2 flex items-center justify-between gap-3 rounded-xl bg-deck-50 dark:bg-black/40 px-4 py-3 font-mono text-sm ring-1 ring-deck-900/10 dark:ring-white/10">
+                <code><span class="text-deck-600 dark:text-deck-300 select-none">$ </span>brew install mise</code>
+                <button
+                  type="button"
+                  data-copy="brew install mise"
+                  class="rounded-md px-2 py-1 text-xs font-sans font-medium text-neutral-600 dark:text-white/70 hover:bg-deck-900/5 dark:hover:bg-white/10 hover:text-neutral-900 dark:hover:text-white"
+                >
+                  Copy
+                </button>
+              </div>
+              <p class="mt-2 text-xs text-neutral-500 dark:text-white/50">Windows: <code class="font-mono text-deck-600 dark:text-deck-200">winget install jdx.mise</code></p>
+            </li>
+          </ol>
+
+          <div class="mt-12 text-center">
+            <div class="relative inline-flex w-full rounded-2xl bg-white text-left text-deck-700 shadow-[0_12px_40px_rgba(15,8,60,0.45)] sm:w-auto" data-download>
+              <a
+                href="https://github.com/l2techlabs/meezkit/releases/latest/download/MeezKit-arm64.dmg"
+                data-dl-primary
+                class="inline-flex flex-1 items-center justify-center gap-2.5 rounded-l-2xl py-3 pr-5 pl-7 transition hover:bg-deck-50 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-deck-500 dark:focus-visible:outline-white/50"
+              >
+                <svg class="size-5 shrink-0" data-os-icon="mac" viewBox="0 0 384 512" fill="currentColor" aria-hidden="true"><path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg>
+                <svg class="hidden size-5 shrink-0" data-os-icon="win" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M0 3.5 9.8 2.1v9.4H0zm11-1.6L24 0v11.5H11zM0 12.5h9.8v9.4L0 20.5zm11 0h13V24l-13-1.9z"/></svg>
+                <svg class="hidden size-5 shrink-0" data-os-icon="linux" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg>
+                <span class="flex flex-col items-start leading-tight">
+                  <span class="text-base font-semibold" data-dl-title>Download for macOS</span>
+                  <span class="text-xs font-medium text-deck-600/80" data-dl-label>Apple Silicon (M1 and later)</span>
+                </span>
+              </a>
+              <button
+                type="button"
+                data-dl-toggle
+                aria-expanded="false"
+                aria-controls="dl-menu-install"
+                aria-label="All downloads"
+                class="flex items-center rounded-r-2xl border-l border-deck-200 px-3.5 transition hover:bg-deck-50 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-deck-500 dark:focus-visible:outline-white/50"
+              >
+                <svg class="size-4 transition-[rotate]" data-dl-chevron viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                  <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
+                </svg>
+              </button>
+              <div
+                id="dl-menu-install"
+                data-dl-menu
+                hidden
+                class="absolute top-full right-0 z-20 mt-2 max-h-[70vh] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl bg-white p-1.5 text-sm text-neutral-800 shadow-2xl ring-1 ring-black/10"
+              >
+                <div class="px-3 pt-2 pb-1 text-[10px] font-bold tracking-wider text-neutral-400 uppercase">macOS</div>
+                <a href="https://github.com/l2techlabs/meezkit/releases/latest/download/MeezKit-arm64.dmg" data-build="mac-arm64" class="flex items-center justify-between gap-3 rounded-lg px-3 py-2 hover:bg-deck-50 focus-visible:bg-deck-50 focus-visible:outline-none">
+                  <span><span class="block font-semibold">Apple Silicon</span><span class="text-xs text-neutral-500">M1 and later · .dmg</span></span>
+                  <span class="hidden shrink-0 rounded-full bg-deck-50 px-2 py-0.5 text-[10px] font-bold whitespace-nowrap text-deck-700 uppercase" data-dl-yours>This device</span>
+                </a>
+                <a href="https://github.com/l2techlabs/meezkit/releases/latest/download/MeezKit-x64.dmg" data-build="mac-x64" class="flex items-center justify-between gap-3 rounded-lg px-3 py-2 hover:bg-deck-50 focus-visible:bg-deck-50 focus-visible:outline-none">
+                  <span><span class="block font-semibold">Intel</span><span class="text-xs text-neutral-500">Intel-based Macs · .dmg</span></span>
+                  <span class="hidden shrink-0 rounded-full bg-deck-50 px-2 py-0.5 text-[10px] font-bold whitespace-nowrap text-deck-700 uppercase" data-dl-yours>This device</span>
+                </a>
+                <div class="px-3 pt-2 pb-1 text-[10px] font-bold tracking-wider text-neutral-400 uppercase">Windows</div>
+                <a href="https://github.com/l2techlabs/meezkit/releases/latest/download/MeezKit-Setup.exe" data-build="win" class="flex items-center justify-between gap-3 rounded-lg px-3 py-2 hover:bg-deck-50 focus-visible:bg-deck-50 focus-visible:outline-none">
+                  <span><span class="block font-semibold">Installer</span><span class="text-xs text-neutral-500">Windows 10/11 · x64 & ARM · .exe</span></span>
+                  <span class="hidden shrink-0 rounded-full bg-deck-50 px-2 py-0.5 text-[10px] font-bold whitespace-nowrap text-deck-700 uppercase" data-dl-yours>This device</span>
+                </a>
+                <div class="px-3 pt-2 pb-1 text-[10px] font-bold tracking-wider text-neutral-400 uppercase">Linux</div>
+                <a href="https://github.com/l2techlabs/meezkit/releases/latest/download/MeezKit-x86_64.AppImage" data-build="linux-x64" class="flex items-center justify-between gap-3 rounded-lg px-3 py-2 hover:bg-deck-50 focus-visible:bg-deck-50 focus-visible:outline-none">
+                  <span><span class="block font-semibold">AppImage · x64</span><span class="text-xs text-neutral-500">Runs on most distros</span></span>
+                  <span class="hidden shrink-0 rounded-full bg-deck-50 px-2 py-0.5 text-[10px] font-bold whitespace-nowrap text-deck-700 uppercase" data-dl-yours>This device</span>
+                </a>
+                <a href="https://github.com/l2techlabs/meezkit/releases/latest" data-build="linux-deb-x64" class="flex items-center justify-between gap-3 rounded-lg px-3 py-2 hover:bg-deck-50 focus-visible:bg-deck-50 focus-visible:outline-none">
+                  <span><span class="block font-semibold">.deb · x64</span><span class="text-xs text-neutral-500">Debian, Ubuntu, Mint…</span></span>
+                  <span class="hidden shrink-0 rounded-full bg-deck-50 px-2 py-0.5 text-[10px] font-bold whitespace-nowrap text-deck-700 uppercase" data-dl-yours>This device</span>
+                </a>
+                <a href="https://github.com/l2techlabs/meezkit/releases/latest/download/MeezKit-arm64.AppImage" data-build="linux-arm64" class="flex items-center justify-between gap-3 rounded-lg px-3 py-2 hover:bg-deck-50 focus-visible:bg-deck-50 focus-visible:outline-none">
+                  <span><span class="block font-semibold">AppImage · ARM64</span><span class="text-xs text-neutral-500">Raspberry Pi 4/5, ARM laptops</span></span>
+                  <span class="hidden shrink-0 rounded-full bg-deck-50 px-2 py-0.5 text-[10px] font-bold whitespace-nowrap text-deck-700 uppercase" data-dl-yours>This device</span>
+                </a>
+                <a href="https://github.com/l2techlabs/meezkit/releases/latest" data-build="linux-deb-arm64" class="flex items-center justify-between gap-3 rounded-lg px-3 py-2 hover:bg-deck-50 focus-visible:bg-deck-50 focus-visible:outline-none">
+                  <span><span class="block font-semibold">.deb · ARM64</span><span class="text-xs text-neutral-500">Debian/Ubuntu on ARM</span></span>
+                  <span class="hidden shrink-0 rounded-full bg-deck-50 px-2 py-0.5 text-[10px] font-bold whitespace-nowrap text-deck-700 uppercase" data-dl-yours>This device</span>
+                </a>
+                <div class="my-1 border-t border-black/10"></div>
+                <a href="https://github.com/l2techlabs/meezkit/releases/latest" class="block rounded-lg px-3 py-2 text-xs text-neutral-600 hover:bg-deck-50 focus-visible:bg-deck-50 focus-visible:outline-none">
+                  .zip files, checksums &amp; release notes →
+                </a>
+              </div>
+            </div>
+            <p class="mt-3 text-sm text-neutral-500 dark:text-white/55">Downloads the right build for your computer. Use ▾ for other platforms and formats. After that, MeezKit updates itself with one click.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-t border-deck-900/10 dark:border-white/10 bg-deck-50 dark:bg-deck-950">
+      <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 text-sm text-neutral-500 dark:text-white/55 sm:flex-row sm:px-6">
+        <div class="flex items-center gap-2.5">
+          <img src="icon.png" alt="" class="size-6" width="24" height="24" />
+          <span>MeezKit · MIT License · © 2026 <a href="https://github.com/l2techlabs" class="hover:text-neutral-900 dark:hover:text-white">l2techlabs</a></span>
+        </div>
+        <div class="flex gap-5">
+          <a href="https://github.com/l2techlabs/meezkit" class="hover:text-neutral-900 dark:hover:text-white">GitHub</a>
+          <a href="https://github.com/l2techlabs/meezkit/releases" class="hover:text-neutral-900 dark:hover:text-white">Releases</a>
+          <a href="https://mise.jdx.dev" class="hover:text-neutral-900 dark:hover:text-white">mise</a>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+
+      // ---- "Verify your download": latest release checksums + VirusTotal links from GitHub's public API ----
+      ;(async () => {
+        const rowsEl = document.querySelector('[data-verify-rows]')
+        const releaseEl = document.querySelector('[data-verify-release]')
+        const cmdEl = document.querySelector('[data-verify-cmd]')
+        if (!rowsEl) return
+        const ua = navigator.userAgent
+        const os = /Windows/.test(ua) ? 'win' : /Linux|X11/.test(ua) && !/Android/.test(ua) ? 'linux' : 'mac'
+        const exampleFile = os === 'win' ? 'MeezKit-Setup.exe' : os === 'linux' ? 'MeezKit-x86_64.AppImage' : 'MeezKit-arm64.dmg'
+        cmdEl.textContent =
+          os === 'win'
+            ? 'Get-FileHash $HOME\\Downloads\\' + exampleFile + ' -Algorithm SHA256'
+            : (os === 'linux' ? 'sha256sum ~/Downloads/' : 'shasum -a 256 ~/Downloads/') + exampleFile
+        try {
+          const res = await fetch('https://api.github.com/repos/l2techlabs/meezkit/releases/latest', {
+            headers: { Accept: 'application/vnd.github+json' }
+          })
+          if (!res.ok) throw new Error('HTTP ' + res.status)
+          const rel = await res.json()
+          const body = rel.body || ''
+          const sums = new Map([...body.matchAll(/^([a-f0-9]{64})\s+(\S+)\s*$/gm)].map((m) => [m[2], m[1]]))
+          const scans = new Map(
+            [...body.matchAll(/^\|\s*(\S+)\s*\|\s*\[View scan\]\((https:\/\/www\.virustotal\.com\/gui\/file\/[a-f0-9]{64})\)/gm)].map((m) => [m[1], m[2]])
+          )
+          const date = new Date(rel.published_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+          releaseEl.textContent = 'MeezKit ' + rel.tag_name.replace(/^v/, '') + ' · released ' + date
+          for (const a of rel.assets) {
+            const m = /_(amd64|arm64)\.deb$/.exec(a.name)
+            if (m) document.querySelectorAll('[data-build="linux-deb-' + (m[1] === 'amd64' ? 'x64' : 'arm64') + '"]').forEach((el) => (el.href = a.browser_download_url))
+          }
+          const installers = rel.assets.filter((a) => /\.(dmg|exe|AppImage|deb)$/.test(a.name) && sums.has(a.name))
+          if (!installers.length) throw new Error('no checksums')
+          rowsEl.replaceChildren(
+            ...installers.map((a) => {
+              const tr = document.createElement('tr')
+              // Phones: each file becomes a stacked block instead of a wide row.
+              tr.className = 'max-sm:block max-sm:py-2'
+              const name = document.createElement('td')
+              name.className = 'py-2.5 pr-3 align-top max-sm:block max-sm:py-1 max-sm:pr-0'
+              const link = document.createElement('a')
+              link.href = a.browser_download_url
+              link.textContent = a.name
+              link.className = 'font-medium hover:underline'
+              const size = document.createElement('span')
+              size.className = 'block text-xs text-neutral-500 dark:text-white/45'
+              size.textContent = Math.round(a.size / 1048576) + ' MB'
+              name.append(link, size)
+              const sum = document.createElement('td')
+              sum.className = 'py-2.5 pr-3 align-top max-sm:block max-sm:py-1 max-sm:pr-0'
+              const code = document.createElement('code')
+              code.className = 'font-mono text-[11px] break-all text-neutral-700 dark:text-white/70'
+              code.textContent = sums.get(a.name)
+              const copy = document.createElement('button')
+              copy.type = 'button'
+              copy.className = 'mt-1 block text-xs text-deck-600 hover:underline dark:text-deck-200'
+              copy.textContent = 'Copy'
+              copy.addEventListener('click', async () => {
+                try {
+                  await navigator.clipboard.writeText(sums.get(a.name))
+                  copy.textContent = 'Copied'
+                } catch {
+                  copy.textContent = 'Select and copy'
+                }
+                setTimeout(() => (copy.textContent = 'Copy'), 1600)
+              })
+              sum.append(code, copy)
+              const scan = document.createElement('td')
+              scan.className = 'py-2.5 align-top whitespace-nowrap max-sm:block max-sm:py-1'
+              if (scans.has(a.name)) {
+                const v = document.createElement('a')
+                v.href = scans.get(a.name)
+                v.textContent = 'VirusTotal →'
+                v.className = 'text-deck-600 hover:underline dark:text-deck-200'
+                scan.append(v)
+              } else {
+                scan.textContent = 'Not scanned yet'
+                scan.className += ' text-neutral-500 dark:text-white/45'
+              }
+              tr.append(name, sum, scan)
+              return tr
+            })
+          )
+        } catch {
+          releaseEl.textContent = 'Couldn’t load release details'
+          // Keep the fallback row that links to the release page.
+        }
+      })()
+
+      document.querySelectorAll('[data-copy-from]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const text = document.querySelector(btn.dataset.copyFrom)?.textContent ?? ''
+          try {
+            await navigator.clipboard.writeText(text)
+            btn.textContent = 'Copied'
+          } catch {
+            btn.textContent = 'Press ⌘C'
+          }
+          setTimeout(() => (btn.textContent = 'Copy'), 1600)
+        })
+      })
+
+      // ---- Download buttons: pick the build for this computer, offer the rest in a dropdown ----
+      const BUILDS = {
+        'mac-arm64': ['Download for macOS', 'Apple Silicon (M1 and later)', 'MeezKit-arm64.dmg', 'mac'],
+        'mac-x64': ['Download for macOS', 'Intel Mac', 'MeezKit-x64.dmg', 'mac'],
+        win: ['Download for Windows', 'Windows 10/11 installer', 'MeezKit-Setup.exe', 'win'],
+        'linux-x64': ['Download for Linux', 'AppImage · x64', 'MeezKit-x86_64.AppImage', 'linux'],
+        'linux-arm64': ['Download for Linux', 'AppImage · ARM64', 'MeezKit-arm64.AppImage', 'linux']
+      }
+
+      async function detect() {
+        const ua = navigator.userAgent
+        const uad = navigator.userAgentData
+        let os = /Windows/.test(ua) ? 'win' : /Android|iPhone|iPad/.test(ua) ? 'mobile' : /Mac/.test(ua) ? 'mac' : /Linux|X11|CrOS/.test(ua) ? 'linux' : 'mobile'
+        let arch = null
+        // Linux browsers usually name the CPU in the user agent (x86_64 / aarch64); trust that first.
+        if (os === 'linux') arch = /aarch64|arm64|armv8/i.test(ua) ? 'arm64' : /x86_64|amd64/i.test(ua) ? 'x64' : null
+        if (!arch) try {
+          // Chromium browsers report the CPU architecture directly.
+          if (uad && uad.getHighEntropyValues) {
+            const v = await uad.getHighEntropyValues(['architecture', 'platform'])
+            if (v.architecture === 'arm') arch = 'arm64'
+            if (v.architecture === 'x86') arch = 'x64'
+          }
+        } catch {}
+        if (!arch && os === 'mac') {
+          try {
+            // Safari and Firefox don't report it, but an Intel/AMD GPU name means an Intel Mac.
+            const gl = document.createElement('canvas').getContext('webgl')
+            const info = gl && gl.getExtension('WEBGL_debug_renderer_info')
+            const gpu = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : ''
+            if (/intel|amd|radeon|nvidia/i.test(gpu)) arch = 'x64'
+            else if (/apple m\d/i.test(gpu)) arch = 'arm64'
+          } catch {}
+        }
+        return { os, arch }
+      }
+
+      detect().then(({ os, arch }) => {
+        // Unknown Mac chip → Apple Silicon (every new Mac since 2021); unknown Linux → x64.
+        const key = os === 'win' ? 'win' : os === 'linux' ? 'linux-' + (arch || 'x64') : os === 'mac' ? 'mac-' + (arch || 'arm64') : null
+        document.querySelectorAll('[data-download]').forEach((group) => {
+          const primary = group.querySelector('[data-dl-primary]')
+          if (!key) {
+            // Phones and tablets: MeezKit is a desktop app, so point at the full list.
+            primary.href = 'https://github.com/l2techlabs/meezkit/releases/latest'
+            group.querySelector('[data-dl-title]').textContent = 'Get MeezKit'
+            group.querySelector('[data-dl-label]').textContent = 'macOS · Windows · Linux'
+            group.querySelectorAll('[data-os-icon]').forEach((svg) => svg.classList.toggle('hidden', svg.dataset.osIcon !== 'linux'))
+            return
+          }
+          const [title, label, file, icon] = BUILDS[key]
+          primary.href = 'https://github.com/l2techlabs/meezkit/releases/latest/download/' + file
+          group.querySelector('[data-dl-title]').textContent = title
+          group.querySelector('[data-dl-label]').textContent = label
+          group.querySelectorAll('[data-os-icon]').forEach((svg) => svg.classList.toggle('hidden', svg.dataset.osIcon !== icon))
+          const exact = os === 'win' || arch ? key : null
+          if (exact) group.querySelector('[data-build="' + exact + '"] [data-dl-yours]').classList.remove('hidden')
+        })
+        const hint = document.querySelector('[data-dl-hint]')
+        if (!hint) return
+        const names = { win: 'Windows', linux: 'Linux', mac: 'Mac' }
+        if (!key) hint.textContent = 'MeezKit is a desktop app for macOS, Windows & Linux · free & open source'
+        else if (os === 'mac' && arch) hint.textContent = 'Detected an ' + (arch === 'arm64' ? 'Apple Silicon' : 'Intel') + ' Mac · not right? use ▾ · free & open source'
+        else hint.textContent = 'Detected ' + names[os] + ' · other platforms and formats in ▾ · free & open source'
+      })
+
+      // Disclosure dropdown: plain links you can Tab through; Esc or clicking outside closes it.
+      document.querySelectorAll('[data-download]').forEach((group) => {
+        const toggle = group.querySelector('[data-dl-toggle]')
+        const menu = group.querySelector('[data-dl-menu]')
+        const chevron = group.querySelector('[data-dl-chevron]')
+        const setOpen = (open) => {
+          menu.hidden = !open
+          toggle.setAttribute('aria-expanded', String(open))
+          chevron.style.rotate = open ? '180deg' : ''
+        }
+        toggle.addEventListener('click', () => setOpen(menu.hidden))
+        group.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && !menu.hidden) {
+            setOpen(false)
+            toggle.focus()
+          }
+        })
+        document.addEventListener('click', (e) => {
+          if (!menu.hidden && !group.contains(e.target)) setOpen(false)
+        })
+        group.addEventListener('focusout', (e) => {
+          if (!menu.hidden && e.relatedTarget && !group.contains(e.relatedTarget)) setOpen(false)
+        })
+        menu.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setOpen(false)))
+      })
+      document.querySelectorAll('[data-copy]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(btn.dataset.copy)
+            btn.textContent = 'Copied'
+          } catch {
+            btn.textContent = 'Press ⌘C'
+          }
+          setTimeout(() => (btn.textContent = 'Copy'), 1600)
+        })
+      })
+    
+      // ---- Light / dark toggle (remembered); follows the system until you choose ----
+      const themeBtn = document.querySelector('[data-theme-toggle]')
+      const syncThemeLabel = () => {
+        const dark = document.documentElement.classList.contains('dark')
+        themeBtn?.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme')
+      }
+      syncThemeLabel()
+      themeBtn?.addEventListener('click', () => {
+        const dark = !document.documentElement.classList.contains('dark')
+        document.documentElement.classList.toggle('dark', dark)
+        try {
+          localStorage.setItem('theme', dark ? 'dark' : 'light')
+        } catch {}
+        syncThemeLabel()
+      })
+      matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+        let saved = null
+        try {
+          saved = localStorage.getItem('theme')
+        } catch {}
+        if (!saved) {
+          document.documentElement.classList.toggle('dark', e.matches)
+          syncThemeLabel()
+        }
+      })
+</script>
+  </body>
+</html>

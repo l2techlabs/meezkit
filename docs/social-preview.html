@@ -1,0 +1,108 @@
+<!doctype html>
+<!-- Source for docs/social-preview.png (1280×640). Regenerate with: npm run render:social -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 1280px;
+        height: 640px;
+        overflow: hidden;
+      }
+      body {
+        position: relative;
+        font-family: -apple-system, 'SF Pro Display', sans-serif;
+        color: #fff;
+        background: radial-gradient(110% 130% at 10% 0%, #8f80ff 0%, #5543dc 45%, #1d1560 100%);
+      }
+      .copy {
+        position: absolute;
+        left: 72px;
+        top: 50%;
+        transform: translateY(-52%);
+        width: 520px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+      }
+      .brand img {
+        width: 112px;
+        height: 112px;
+        margin: -10px;
+        filter: drop-shadow(0 14px 22px rgba(10, 5, 50, 0.45));
+      }
+      h1 {
+        font-size: 78px;
+        margin: 0;
+        letter-spacing: -2.4px;
+        font-weight: 800;
+      }
+      p {
+        font-size: 28px;
+        line-height: 1.32;
+        margin: 22px 0 26px;
+        color: rgba(255, 255, 255, 0.86);
+      }
+      .tags {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .tags span {
+        font-size: 19px;
+        padding: 7px 16px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+      }
+      .by {
+        position: absolute;
+        left: 72px;
+        bottom: 30px;
+        font-size: 18px;
+        color: rgba(255, 255, 255, 0.62);
+      }
+      /* The real app, tilted in from the right edge */
+      .shot {
+        position: absolute;
+        left: 640px;
+        top: 92px;
+        width: 760px;
+        height: 502px;
+        border-radius: 14px;
+        overflow: hidden;
+        transform: perspective(1800px) rotateY(-14deg) rotateX(3deg);
+        transform-origin: left center;
+        box-shadow:
+          0 0 0 1px rgba(255, 255, 255, 0.14),
+          0 40px 80px rgba(8, 4, 40, 0.6),
+          0 10px 24px rgba(0, 0, 0, 0.35);
+      }
+      /* the screenshot is 2720×1880 with the 2480×1640 window inset by 120px; show just the window */
+      .shot img {
+        position: absolute;
+        width: 833.5px;
+        left: -36.8px;
+        top: -36.8px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="copy">
+      <div class="brand">
+        <img src="../build/icon.png" alt="" />
+        <h1>MeezKit</h1>
+      </div>
+      <p>Reclaim gigabytes of developer bloat and manage every language runtime in one clean kit.</p>
+      <div class="tags">
+        <span>Caches</span><span>node_modules</span><span>Xcode</span><span>Docker</span><span>AI models</span><span>+ mise</span>
+      </div>
+    </div>
+    <div class="shot"><img src="screenshot-cleanup.jpg" alt="" /></div>
+    <div class="by">macOS · Windows · Linux &nbsp;·&nbsp; github.com/l2techlabs/meezkit</div>
+  </body>
+</html>

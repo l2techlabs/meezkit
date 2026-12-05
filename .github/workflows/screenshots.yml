@@ -1,0 +1,59 @@
+# Captures README screenshots of MeezKit running on real Windows and Linux machines.
+# Run it from the Actions tab (Screenshots → Run workflow) and download the artifacts.
+name: Screenshots
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    name: Capture (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+          - name: Linux
+            os: ubuntu-latest
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies and build
+        run: |
+          npm ci
+          npm run build
+
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          install: false
+
+      # A realistic setup to show: two Pythons (one global) and Node.
+      - name: Install demo runtimes with mise
+        shell: bash
+        run: |
+          mise use -g python@3.13 node@22
+          mise install python@3.12
+
+      - name: Capture (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a -s "-screen 0 1920x1080x24" node scripts/capture-screenshot.mjs screenshots/linux-runtimes.png
+
+      - name: Capture (Windows)
+        if: runner.os == 'Windows'
+        run: node scripts/capture-screenshot.mjs screenshots/windows-runtimes.png
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screenshot-${{ matrix.name }}
+          path: screenshots/*.png
+          if-no-files-found: error
