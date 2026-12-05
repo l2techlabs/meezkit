@@ -8,7 +8,7 @@ import * as store from './configStore'
 import { statfs } from 'node:fs/promises'
 import { cancelScan, defaultScanners, runClean, runScan } from './cleaner/engine'
 import * as extras from './miseExtras'
-import { discoverProjects, scanProject } from './projectScan'
+import { scanProject } from './projectScan'
 import { applyIdeSettings, ideSettings } from './ideSetup'
 import { listDir, moveToTrash, sizeOf } from './diskExplorer'
 import { updateTray } from './tray'
@@ -165,23 +165,6 @@ export function registerIpc(): void {
       await assertProject(path)
       if (!Array.isArray(keys) || !keys.every((k) => typeof k === 'string')) throw new Error('Invalid settings.')
       return applyIdeSettings(path, keys)
-    })
-  )
-  // Only folders from the latest discovery can be added in bulk.
-  let discovered = new Set<string>()
-  handle(IPC.projectsDiscover, () =>
-    wrap(async () => {
-      const found = await discoverProjects(await store.getProjects())
-      discovered = new Set(found.map((p) => p.path))
-      return found
-    })
-  )
-  handle(IPC.projectsAddMany, (_e, paths: unknown) =>
-    wrap(async () => {
-      if (!Array.isArray(paths)) throw new Error('Invalid folders.')
-      let list = await store.getProjects()
-      for (const p of paths) if (typeof p === 'string' && discovered.has(p)) list = await store.addProject(p)
-      return list
     })
   )
   handle(IPC.projectUnuse, (e, path: string, tool: string, configPath: string) =>

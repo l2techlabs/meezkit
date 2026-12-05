@@ -106,12 +106,6 @@ export interface IdeSetting {
   tracked: boolean
 }
 
-/** A Git repository with version files that isn't tracked yet. */
-export interface DiscoveredProject {
-  path: string
-  tools: string[]
-}
-
 /** A runtime version a file inside a project asks for (.nvmrc, pubspec.lock, go.mod…). */
 export interface DetectedVersion {
   tool: string
@@ -411,8 +405,6 @@ export const IPC = {
   projectDetect: 'projects:detect',
   projectIde: 'projects:ide',
   projectIdeApply: 'projects:ide-apply',
-  projectsDiscover: 'projects:discover',
-  projectsAddMany: 'projects:add-many',
   revealPath: 'shell:reveal',
   cleanerScan: 'cleaner:scan',
   cleanerCancel: 'cleaner:cancel',
@@ -487,10 +479,6 @@ export interface MeezKitApi {
   projectIde(path: string): Promise<Result<IdeSetting[]>>
   /** Writes settings picked by `${file}#${key}` */
   projectIdeApply(path: string, keys: string[]): Promise<Result<IdeSetting[]>>
-  /** Git repositories with version files in the usual code folders, not tracked yet */
-  projectsDiscover(): Promise<Result<DiscoveredProject[]>>
-  /** Tracks folders returned by the last `projectsDiscover` */
-  projectsAddMany(paths: string[]): Promise<Result<string[]>>
   projectUnuse(path: string, tool: string, configPath: string): Promise<Result<JobResult>>
   projectTrust(path: string): Promise<Result<JobResult>>
   /** Installs every tool version the project's config asks for (`mise install` in that folder) */

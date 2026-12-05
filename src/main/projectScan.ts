@@ -1,9 +1,8 @@
 // Finds which runtimes a project folder (and its subfolders) asks for, from the
 // version files each ecosystem already uses: .nvmrc, pubspec.lock, go.mod…
-import { readdir, readFile, realpath } from 'node:fs/promises'
-import { homedir } from 'node:os'
-import { isAbsolute, join, relative } from 'node:path'
-import type { DetectedVersion, DiscoveredProject } from '../shared/types'
+import { readdir, readFile } from 'node:fs/promises'
+import { join, relative } from 'node:path'
+import type { DetectedVersion } from '../shared/types'
 
 /** A version requirement read from one file, before it's tied to a folder. */
 export interface VersionHint {
@@ -235,57 +234,4 @@ export async function scanProject(root: string): Promise<DetectedVersion[]> {
   // Flutter bundles its own Dart, so a separate Dart pin would only conflict with it.
   const hasFlutter = found.some((d) => d.tool === 'flutter')
   return found.filter((d) => !(hasFlutter && d.tool === 'dart'))
-}
-
-/** Folders people usually keep code in, relative to the home folder. */
-const CODE_ROOTS = ['Developer', 'Projects', 'projects', 'code', 'Code', 'src', 'dev', 'Dev', 'workspace', 'Workspace', 'repos', 'git', 'GitHub', 'Documents/GitHub', 'Documents/Projects']
-
-/**
- * Git repositories under the usual code folders whose files ask for a runtime,
- * excluding ones already tracked (and repositories inside them).
- */
-export async function discoverProjects(tracked: string[], roots = CODE_ROOTS.map((r) => join(homedir(), r))): Promise<DiscoveredProject[]> {
-  const repos: string[] = []
-  const seen = new Set<string>()
-
-  const visit = async (dir: string, depth: number): Promise<void> => {
-    if (repos.length >= 300) return
-    let entries
-    try {
-      entries = await readdir(dir, { withFileTypes: true })
-    } catch {
-      return
-    }
-    if (entries.some((e) => e.name === '.git')) {
-      repos.push(dir)
-      return // a repository's own subfolders belong to it
-    }
-    if (depth >= 4) return
-    for (const e of entries) {
-      if (e.isDirectory() && !e.name.startsWith('.') && !SKIP_DIRS.has(e.name)) await visit(join(dir, e.name), depth + 1)
-    }
-  }
-
-  for (const root of roots) {
-    let real: string
-    try {
-      real = await realpath(root)
-    } catch {
-      continue
-    }
-    if (seen.has(real)) continue // e.g. code and Code on a case-insensitive disk
-    seen.add(real)
-    await visit(root, 0)
-  }
-
-  const fresh = [...new Set(repos)].filter((r) => !tracked.some((t) => r === t || isWithin(r, t)))
-  const found = await Promise.all(
-    fresh.map(async (path) => ({ path, tools: [...new Set((await scanProject(path)).map((d) => d.tool))].sort() }))
-  )
-  return found.filter((p) => p.tools.length > 0).sort((a, b) => a.path.localeCompare(b.path))
-}
-
-const isWithin = (child: string, parent: string): boolean => {
-  const rel = relative(parent, child)
-  return !!rel && !rel.startsWith('..') && !isAbsolute(rel)
 }

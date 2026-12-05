@@ -61,9 +61,20 @@ export const meetsAll = (version: string, raws: string[]): boolean => raws.every
 export const newestFirst = (a: Choice, b: Choice): number => compareVersions(b.version, a.version)
 
 /** Options for one group: what's already on the machine first, then downloads that meet the requirement. */
-export function groupChoices(tool: string, g: SpecGroup, installed: string[], found?: ToolChoices) {
+/** How an automatic version reads: `newest 22.x`, `newest release`, or just `10.4.1` when it's already exact. */
+export function autoLabel(spec: string): string {
+  if (spec === 'latest') return 'newest release'
+  if (spec === 'lts') return 'newest LTS'
+  return /^\d+(\.\d+){2,}/.test(spec) || !/^\d+(\.\d+)?$/.test(spec) ? spec : `newest ${spec}.x`
+}
+
+/**
+ * Options for one group: what's already on the machine first, then downloads that meet the requirement.
+ * A version already pinned in the project stays the default while it still meets the requirement.
+ */
+export function groupChoices(tool: string, g: SpecGroup, installed: string[], found?: ToolChoices, pinned?: string) {
   const have = [
-    ...installed.map((v): Choice => ({ key: `i:${v}`, version: v, kind: 'installed' })),
+    ...[...new Set([...installed, ...(pinned ? [pinned] : [])])].map((v): Choice => ({ key: `i:${v}`, version: v, kind: 'installed' })),
     ...(found?.link ?? []).filter((c) => !installed.includes(c.version))
   ]
   const download: Choice[] = [
@@ -74,7 +85,8 @@ export function groupChoices(tool: string, g: SpecGroup, installed: string[], fo
       .map((v): Choice => ({ key: `d:${v}`, version: v, kind: 'download' }))
   ]
   // Prefer a version already on the machine that meets every requirement: no download, and it's the one in use.
-  const best = [...have].filter((c) => isStable(c.version) && meetsAll(c.version, g.raws)).sort(newestFirst)[0]
+  const current = pinned && meetsAll(pinned, g.raws) ? have.find((c) => c.version === pinned) : undefined
+  const best = current ?? [...have].filter((c) => isStable(c.version) && meetsAll(c.version, g.raws)).sort(newestFirst)[0]
   return { have: have.sort(newestFirst), download, fallback: best ?? download[0] ?? null, tool }
 }
 
@@ -145,7 +157,7 @@ export function describePlan(jobs: PinJob[], project: string): string {
   return jobs
     .map((j) => {
       const where = j.dir && j.dir !== project ? j.dir.slice(project.length + 1) + '/' : ''
-      const version = j.auto ? `newest ${j.version === 'latest' ? 'release' : `${j.version}.x`}` : j.version
+      const version = j.auto ? autoLabel(j.version) : j.version
       const how = j.linkId ? `  (link from ${j.source ?? 'existing copy'})` : ''
       return `${where}mise.toml  ${j.tool} = ${version}${how}`
     })

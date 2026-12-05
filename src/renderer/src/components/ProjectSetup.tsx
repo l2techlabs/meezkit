@@ -8,6 +8,7 @@ import { useConfirm } from './ConfirmDialog'
 import {
   describePlan,
   findDrift,
+  autoLabel,
   groupChoices,
   groupDetected,
   loadLinkChoices,
@@ -62,7 +63,7 @@ export function DetectedSection({
   }, [toolNames])
 
   const optionsFor = (tool: string, g: SpecGroup): ReturnType<typeof groupChoices> =>
-    groupChoices(tool, g, (installed?.[tool] ?? []).map((v) => v.version), found[tool])
+    groupChoices(tool, g, (installed?.[tool] ?? []).map((v) => v.version), found[tool], pinned.get(tool))
   const chosen = (tool: string, g: SpecGroup): Choice | null => {
     const o = optionsFor(tool, g)
     return [...o.have, ...o.download].find((c) => c.key === picked[g.id]) ?? o.fallback
@@ -147,6 +148,7 @@ export function DetectedSection({
                     group={g}
                     path={path}
                     several={specs.length > 1}
+                    pinned={pinned.get(tool)}
                     options={optionsFor(tool, g)}
                     choice={chosen(tool, g)}
                     onChoose={(key) => setPicked((p) => ({ ...p, [g.id]: key }))}
@@ -172,6 +174,7 @@ function SpecRow({
   group,
   path,
   several,
+  pinned,
   options,
   choice,
   onChoose,
@@ -183,6 +186,8 @@ function SpecRow({
   group: SpecGroup
   path: string
   several: boolean
+  /** The version already pinned in the project's mise.toml */
+  pinned?: string
   options: ReturnType<typeof groupChoices>
   choice: Choice | null
   onChoose: (key: string) => void
@@ -226,7 +231,7 @@ function SpecRow({
               : choice.kind === 'link'
                 ? `Links the copy from ${choice.source} into mise. Nothing is downloaded.`
                 : choice.key === 'd:auto'
-                  ? `Downloads the newest ${choice.version === 'latest' ? 'release' : `${choice.version}.x`} and pins it.`
+                  ? `Downloads ${autoLabel(choice.version).replace(/^newest/, 'the newest')} and pins it.`
                   : 'Downloads and installs it.'}
           </div>
         )}
@@ -248,7 +253,7 @@ function SpecRow({
               <optgroup label="Download">
                 {options.download.map((c) => (
                   <option key={c.key} value={c.key}>
-                    {c.key === 'd:auto' ? `newest ${c.version === 'latest' ? '' : `${c.version}.x `}(auto)` : c.version}
+                    {c.key === 'd:auto' ? `${autoLabel(c.version)} (auto)` : c.version}
                   </option>
                 ))}
               </optgroup>
@@ -275,11 +280,11 @@ function SpecRow({
                 size="sm"
                 icon={<Pin className="size-3" />}
                 loading={busy === key}
-                disabled={!!busy}
                 title={`Writes ${tool} into the project’s mise.toml`}
+                disabled={!!busy || choice.version === pinned}
                 onClick={() => onPin(key, [job()], `Pinned ${tool}@${choice.version}`)}
               >
-                Pin to project
+                {choice.version === pinned ? 'Pinned' : 'Pin to project'}
               </Button>
             </div>
           </>

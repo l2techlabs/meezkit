@@ -1,6 +1,6 @@
 import { execFile, spawn, type ChildProcess } from 'node:child_process'
-import { appendFile, lstat, mkdir, readFile, readlink } from 'node:fs/promises'
-import { basename, delimiter, dirname, relative, resolve, isAbsolute } from 'node:path'
+import { appendFile, lstat, mkdir, readdir, readFile, readlink } from 'node:fs/promises'
+import { basename, delimiter, dirname, join, relative, resolve, isAbsolute } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import type { WebContents } from 'electron'
 import {
@@ -21,6 +21,7 @@ import {
   EXTRA_PATHS,
   HOME,
   MISE_CANDIDATES,
+  MISE_DATA_DIR,
   addShimsToUserPath,
   findMiseViaShell,
   installCommand,
@@ -185,6 +186,13 @@ export async function listAllInstalled(): Promise<Record<string, InstalledVersio
   ])
   const result: Record<string, InstalledVersion[]> = {}
   for (const [tool, entries] of Object.entries(all)) result[tool] = await withLinkInfo(toInstalled(entries, globals[tool]))
+  // `mise ls --installed` leaves out versions no config mentions when they're links (mise link),
+  // but listing the tool by name includes them, so ask for any install folder it skipped.
+  const folders = await readdir(join(MISE_DATA_DIR, 'installs')).catch(() => [] as string[])
+  for (const name of folders.filter((n) => !result[n] && !n.startsWith('.') && /^[a-z0-9][\w.-]*$/i.test(n))) {
+    const versions = await listInstalled(name).catch(() => [])
+    if (versions.length) result[name] = versions
+  }
   return result
 }
 

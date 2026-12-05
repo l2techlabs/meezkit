@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { Download, FolderGit2, FolderOpen, FolderPlus, FolderSearch, PinOff, RefreshCw, ShieldCheck, Sparkles, TriangleAlert, X } from 'lucide-react'
-import type { DetectedVersion, DiscoveredProject, JobResult, ProjectInfo, Result } from '@shared/types'
+import { Download, FolderGit2, FolderOpen, FolderPlus, PinOff, RefreshCw, ShieldCheck, Sparkles, TriangleAlert, X } from 'lucide-react'
+import type { DetectedVersion, JobResult, ProjectInfo, Result } from '@shared/types'
 import { api, useApp, useResource } from '../store'
 import { useConfirm } from './ConfirmDialog'
 import { Badge, Button, EmptyState, Panel, SectionHeader, Spinner, ToolIcon, cn, tildify } from './ui'
@@ -8,7 +8,6 @@ import { ProjectEnvSection, ProjectTasks } from './ProjectExtras'
 import { DetectedSection, PinForm } from './ProjectSetup'
 import { defaultPlan, describePlan, loadLinkChoices, type Choice, type PinJob } from './projectPlan'
 import { IdeSection } from './ProjectIde'
-import { Modal } from './Modal'
 
 export function ProjectsView(): ReactNode {
   const { notify } = useApp()
@@ -28,19 +27,8 @@ export function ProjectsView(): ReactNode {
     if (added) setSelected(added)
   }
 
-  const [finding, setFinding] = useState<DiscoveredProject[] | null | 'loading'>(null)
   const [bulk, setBulk] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
-
-  const findProjects = async (): Promise<void> => {
-    setFinding('loading')
-    const res = await api.projectsDiscover()
-    if (!res.ok) {
-      setFinding(null)
-      return notify('error', res.error)
-    }
-    setFinding(res.data)
-  }
 
   /** Runs every project's default "Set up all" plan after one confirmation. */
   const setUpAllProjects = async (): Promise<void> => {
@@ -139,26 +127,10 @@ export function ProjectsView(): ReactNode {
               Set Up All Projects
             </Button>
           )}
-          <Button className="w-full" icon={<FolderSearch className="size-3.5" />} loading={finding === 'loading'} onClick={findProjects}>
-            Find Projects
-          </Button>
           <Button className="w-full" icon={<FolderPlus className="size-3.5" />} onClick={addProject}>
             Add Project Folder
           </Button>
         </div>
-        {finding && finding !== 'loading' && (
-          <DiscoverModal
-            found={finding}
-            onClose={() => setFinding(null)}
-            onAdd={async (paths) => {
-              const res = await api.projectsAddMany(paths)
-              setFinding(null)
-              if (!res.ok) return notify('error', res.error)
-              await projects.reload()
-              notify('success', paths.length === 1 ? 'Added 1 project' : `Added ${paths.length} projects`)
-            }}
-          />
-        )}
       </div>
       <div className="min-w-0 flex-1">
         {current ? (
@@ -400,65 +372,5 @@ function ProjectDetail({ path }: { path: string }): ReactNode {
         )}
       </div>
     </div>
-  )
-}
-
-function DiscoverModal({
-  found,
-  onClose,
-  onAdd
-}: {
-  found: DiscoveredProject[]
-  onClose: () => void
-  onAdd: (paths: string[]) => void
-}): ReactNode {
-  const [picked, setPicked] = useState<Set<string>>(() => new Set(found.map((p) => p.path)))
-  const toggle = (p: string): void =>
-    setPicked((s) => {
-      const next = new Set(s)
-      if (next.has(p)) next.delete(p)
-      else next.add(p)
-      return next
-    })
-
-  return (
-    <Modal
-      onClose={onClose}
-      aria-label="Find projects"
-      className="mx-auto mt-[12vh] mb-auto max-h-[70vh] w-[min(560px,calc(100vw-2rem))] flex-col overflow-hidden rounded-xl border open:flex dark:bg-neutral-800"
-    >
-      <div className="border-b border-black/8 p-3 dark:border-white/8">
-        <div className="font-semibold">Projects on this computer</div>
-        <div className="text-xs text-neutral-500">
-          Git repositories in your code folders (Developer, Projects, code…) whose files ask for a runtime.
-        </div>
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
-        {found.length === 0 ? (
-          <div className="p-6 text-center text-xs text-neutral-500">No new projects found.</div>
-        ) : (
-          found.map((p) => (
-            <label key={p.path} className="flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-1.5 hover:bg-black/4 dark:hover:bg-white/5">
-              <input type="checkbox" checked={picked.has(p.path)} onChange={() => toggle(p.path)} className="accent-accent" />
-              <div className="min-w-0 flex-1">
-                <div className="truncate">{p.path.split(/[\\/]/).pop()}</div>
-                <div className="truncate font-mono text-[11px] text-neutral-500">{tildify(p.path)}</div>
-              </div>
-              <div className="flex gap-1">
-                {p.tools.map((t) => (
-                  <ToolIcon key={t} tool={t} size={18} />
-                ))}
-              </div>
-            </label>
-          ))
-        )}
-      </div>
-      <div className="flex justify-end gap-2 border-t border-black/8 p-3 dark:border-white/8">
-        <Button onClick={onClose}>Cancel</Button>
-        <Button variant="primary" disabled={picked.size === 0} onClick={() => onAdd([...picked])}>
-          {picked.size === 1 ? 'Add 1 project' : `Add ${picked.size} projects`}
-        </Button>
-      </div>
-    </Modal>
   )
 }

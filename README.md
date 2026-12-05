@@ -105,15 +105,18 @@ A build folder is skipped when Git tracks files inside it, or when its top level
 - **Release notes in the app** for Node, Ruby, Deno, Bun and tools installed from GitHub, plus Flutter hotfix notes. Python, Go and Flutter feature releases link to their official notes.
 - End-of-life versions get a red **EOL** badge in the list, and installed versions on security-only support are flagged, so outdated runtimes stand out.
 
-### 📁 Projects: pinning, tasks and env (like `fvm`, for every language)
-- Add any project folder and see every tool version active there (`mise ls --current`).
-- Each tool is labelled **Pinned here** (from the project's own config) or **Inherited** (from your global config or a parent folder).
-- Pin any installed version with `mise use`, which writes the project's `mise.toml`, and unpin it again.
+### 📁 Projects: one-click mise setup, tasks and env (like `fvm`, for every language)
+- **Finds what the project needs:** reads the version files already in the project and its subfolders (`.nvmrc`, `package.json`, `pubspec.lock`, `.fvmrc`, `go.mod`, `.python-version`, `pyproject.toml`, `.tool-versions`, `.sdkmanrc`, `rust-toolchain` and more) and lists every version they ask for, and where.
+- **Uses what you already have:** each runtime's picker defaults to the newest version already on your computer that meets the requirement. A copy from FVM, nvm, pyenv or Homebrew is linked into mise instead of downloaded again. You can pick any other version per project.
+- **Set up all** writes the chosen versions into `mise.toml` (exact versions, via `mise use --pin`) after showing you the lines it will write. Folders that need different versions each get their own `mise.toml`. **Set Up All Projects** does every tracked project at once.
+- **Editor setup** points VS Code (Flutter, Dart, Python, Go, Ruby) and Flutter's `android/local.properties` at the pinned SDK, so the IDE builds with the same version as the terminal.
+- When a project's files start asking for a newer version than the one pinned, the project shows which file needs what.
+- Pin any version of any tool in the mise registry, and unpin it again. Each tool is labelled **Pinned here** or **Inherited** (from your global config or a parent folder).
 - Untrusted configs are detected, with a one-click **Trust** button.
 - When a project needs versions that aren't installed yet, **Install missing** runs `mise install` in that folder.
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshot-projects-light.jpg" /><img src="docs/screenshot-projects.jpg" alt="MeezKit project page with pinned tools, tasks and environment variables" width="820" /></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshot-projects-light.jpg" /><img src="docs/screenshot-projects.jpg" alt="MeezKit project page listing the Flutter, Node and Python versions a monorepo asks for, with a version picker and Set up all" width="820" /></picture>
 </p>
 
 ### 🗂️ Legacy runtime scanner
@@ -267,6 +270,8 @@ src/
 │   ├── legacy/          # legacy runtime scan, linking into mise, safe removal
 │   ├── cleaner/         # Dev Cleaner: scan/clean engine and one scanner per category
 │   ├── miseExtras.ts    # mise updates, doctor, project tasks and env vars
+│   ├── projectScan.ts   # reads a project's version files (.nvmrc, pubspec.lock, go.mod…)
+│   ├── ideSetup.ts      # points VS Code and Android Studio at pinned SDKs
 │   ├── tray.ts          # menu-bar / tray icon and weekly reminder
 │   ├── versionInfo.ts   # support status (endoflife.date) and release notes
 │   └── updater.ts       # in-app updates from GitHub Releases
