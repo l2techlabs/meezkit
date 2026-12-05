@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { Download, FolderGit2, FolderOpen, FolderPlus, Pin, PinOff, RefreshCw, ShieldCheck, TriangleAlert, X } from 'lucide-react'
-import type { InstalledVersion, ProjectInfo } from '@shared/types'
+import { Download, FolderGit2, FolderOpen, FolderPlus, PinOff, RefreshCw, ShieldCheck, Sparkles, TriangleAlert, X } from 'lucide-react'
+import type { DetectedVersion, JobResult, ProjectInfo, Result } from '@shared/types'
 import { api, useApp, useResource } from '../store'
 import { useConfirm } from './ConfirmDialog'
 import { Badge, Button, EmptyState, Panel, SectionHeader, Spinner, ToolIcon, cn, tildify } from './ui'
 import { ProjectEnvSection, ProjectTasks } from './ProjectExtras'
+import { DetectedSection, PinForm } from './ProjectSetup'
+import { defaultPlan, describePlan, loadLinkChoices, type Choice, type PinJob } from './projectPlan'
+import { IdeSection } from './ProjectIde'
 
 export function ProjectsView(): ReactNode {
   const { notify } = useApp()
@@ -22,6 +25,56 @@ export function ProjectsView(): ReactNode {
     await projects.reload()
     const added = res.data.find((p) => !before.has(p))
     if (added) setSelected(added)
+  }
+
+  const [bulk, setBulk] = useState(false)
+  const [refreshKey, setRefreshKey] = useState(0)
+
+  /** Runs every project's default "Set up all" plan after one confirmation. */
+  const setUpAllProjects = async (): Promise<void> => {
+    setBulk(true)
+    try {
+      const inst = await api.allInstalled()
+      const installed = inst.ok ? inst.data : {}
+      const links: Record<string, Choice[]> = {}
+      const plans: { path: string; jobs: PinJob[] }[] = []
+      for (const p of list) {
+        const [info, det] = await Promise.all([api.projectInspect(p), api.projectDetect(p)])
+        if (!info.exists || info.untrusted || !det.ok) continue
+        for (const t of new Set(det.data.map((d) => d.tool))) links[t] ??= await loadLinkChoices(t)
+        const jobs = defaultPlan(det.data, info.tools, installed, links)
+        if (jobs.length) plans.push({ path: p, jobs })
+      }
+      if (!plans.length) return notify('success', 'Every project is already set up.')
+      const total = plans.reduce((n, p) => n + p.jobs.length, 0)
+      const ok = await confirm({
+        title: `Set up ${plans.length === 1 ? '1 project' : `${plans.length} projects`}?`,
+        message: 'MeezKit will write these versions. Anything not on this computer yet is downloaded.',
+        detail: plans
+          .map((p) => `${p.path.split(/[\\/]/).pop()}\n${describePlan(p.jobs, p.path).replace(/^/gm, '  ')}`)
+          .join('\n\n'),
+        confirmLabel: total === 1 ? 'Write 1 pin' : `Write ${total} pins`
+      })
+      if (!ok) return
+      const linked = new Set<string>()
+      for (const { path, jobs } of plans) {
+        for (const j of jobs) {
+          if (j.linkId && !linked.has(j.linkId)) {
+            linked.add(j.linkId)
+            const l = await api.link(j.linkId)
+            if (!l.ok || !l.data.ok) return notify('error', l.ok ? `Linking ${j.tool} failed. See Terminal Output.` : l.error)
+          }
+          const res = await api.projectUse(path, j.tool, j.version, j.dir)
+          if (!res.ok || !res.data.ok) {
+            return notify('error', `${path.split(/[\\/]/).pop()}: ${res.ok ? `pinning ${j.tool} failed. See Terminal Output.` : res.error}`)
+          }
+        }
+      }
+      notify('success', `Set up ${plans.length === 1 ? '1 project' : `${plans.length} projects`}`)
+    } finally {
+      setBulk(false)
+      setRefreshKey((k) => k + 1)
+    }
   }
 
   const removeProject = async (path: string): Promise<void> => {
@@ -68,7 +121,12 @@ export function ProjectsView(): ReactNode {
             </div>
           ))}
         </div>
-        <div className="border-t border-black/8 p-2 dark:border-white/8">
+        <div className="flex flex-col gap-1.5 border-t border-black/8 p-2 dark:border-white/8">
+          {list.length > 1 && (
+            <Button className="w-full" icon={<Sparkles className="size-3.5" />} loading={bulk} onClick={setUpAllProjects}>
+              Set Up All Projects
+            </Button>
+          )}
           <Button className="w-full" icon={<FolderPlus className="size-3.5" />} onClick={addProject}>
             Add Project Folder
           </Button>
@@ -76,7 +134,7 @@ export function ProjectsView(): ReactNode {
       </div>
       <div className="min-w-0 flex-1">
         {current ? (
-          <ProjectDetail key={current} path={current} />
+          <ProjectDetail key={`${current}|${refreshKey}`} path={current} />
         ) : (
           !projects.loading && (
             <EmptyState icon={<FolderGit2 className="size-8" />} title="No projects yet">
@@ -95,25 +153,49 @@ function ProjectDetail({ path }: { path: string }): ReactNode {
   const [info, setInfo] = useState<ProjectInfo | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState<string | null>(null)
+  const [detected, setDetected] = useState<DetectedVersion[] | null>(null)
+  const [preset, setPreset] = useState<{ tool: string; nonce: number }>()
+  const [ideVersion, setIdeVersion] = useState(0)
   const installed = useResource(() => api.allInstalled(), path)
 
   const load = useCallback(async (): Promise<void> => {
     setLoading(true)
-    setInfo(await api.projectInspect(path))
+    const [inspected, found] = await Promise.all([api.projectInspect(path), api.projectDetect(path)])
+    setInfo(inspected)
+    setDetected(found.ok ? found.data : [])
     setLoading(false)
   }, [path])
   useEffect(() => {
     load()
   }, [load])
 
-  const runJob = async (key: string, fn: () => ReturnType<typeof api.projectUse>, success: string): Promise<void> => {
+  /** Runs mise commands one after another, stopping at the first failure. */
+  const runJobs = async (key: string, fns: (() => Promise<Result<JobResult>>)[], success: string): Promise<void> => {
     setBusy(key)
-    const res = await fn()
+    let failed = false
+    for (const fn of fns) {
+      const res = await fn()
+      if (!res.ok) notify('error', res.error)
+      else if (!res.data.ok) notify('error', `Command failed (exit ${res.data.code}). See Terminal Output.`)
+      else continue
+      failed = true
+      break
+    }
     setBusy(null)
-    if (!res.ok) notify('error', res.error)
-    else if (!res.data.ok) notify('error', `Command failed (exit ${res.data.code}). See Terminal Output.`)
-    else notify('success', success)
+    if (!failed) notify('success', success)
     await Promise.all([load(), installed.reload()])
+    setIdeVersion((v) => v + 1)
+  }
+  const runJob = (key: string, fn: () => Promise<Result<JobResult>>, success: string): Promise<void> =>
+    runJobs(key, [fn], success)
+  /** Links installs found outside mise first (once each), so pinning them downloads nothing. */
+  const pin = (key: string, jobs: PinJob[], success: string): Promise<void> => {
+    const links = [...new Set(jobs.map((j) => j.linkId).filter((id): id is string => !!id))]
+    return runJobs(
+      key,
+      [...links.map((id) => () => api.link(id)), ...jobs.map((j) => () => api.projectUse(path, j.tool, j.version, j.dir))],
+      success
+    )
   }
 
   const pinned = info?.tools.filter((t) => t.pinnedHere) ?? []
@@ -188,12 +270,23 @@ function ProjectDetail({ path }: { path: string }): ReactNode {
           </div>
         )}
 
+        {info?.exists && (
+          <DetectedSection
+            path={path}
+            detected={detected}
+            tools={info.tools}
+            installed={installed.data}
+            busy={busy}
+            onPin={pin}
+            onPickManually={(tool) => setPreset((p) => ({ tool, nonce: (p?.nonce ?? 0) + 1 }))}
+          />
+        )}
+
         <PinForm
           installed={installed.data}
+          preset={preset}
           busy={busy === 'pin'}
-          onPin={(tool, version) =>
-            runJob('pin', () => api.projectUse(path, tool, version), `Pinned ${tool}@${version}`)
-          }
+          onPin={(tool, version) => pin('pin', [{ tool, version }], `Pinned ${tool}@${version}`)}
         />
 
         <section>
@@ -269,6 +362,8 @@ function ProjectDetail({ path }: { path: string }): ReactNode {
           </section>
         )}
 
+        {info?.exists && !info.untrusted && <IdeSection path={path} version={ideVersion} />}
+
         {info?.exists && !info.untrusted && (
           <>
             <ProjectTasks path={path} />
@@ -277,67 +372,5 @@ function ProjectDetail({ path }: { path: string }): ReactNode {
         )}
       </div>
     </div>
-  )
-}
-
-const selectCls =
-  'no-drag h-7 rounded-md border border-black/10 bg-white px-2 text-[13px] outline-none focus:border-accent dark:border-white/10 dark:bg-neutral-800 disabled:opacity-50'
-
-function PinForm({
-  installed,
-  busy,
-  onPin
-}: {
-  installed?: Record<string, InstalledVersion[]>
-  busy: boolean
-  onPin: (tool: string, version: string) => void
-}): ReactNode {
-  const tools = Object.keys(installed ?? {}).filter((t) => installed![t].length > 0).sort()
-  const [pickedTool, setTool] = useState('')
-  const [pickedVersion, setVersion] = useState('')
-  // Fall back to the first option when nothing (or something no longer installed) is picked.
-  const tool = tools.includes(pickedTool) ? pickedTool : (tools[0] ?? '')
-  const versions = (installed?.[tool] ?? []).map((v) => v.version)
-  const version = versions.includes(pickedVersion) ? pickedVersion : (versions[0] ?? '')
-
-  return (
-    <section>
-      <SectionHeader title="Pin a version" />
-      <Panel className="flex items-center gap-2 p-3">
-        {installed === undefined ? (
-          <span className="flex items-center gap-2 text-xs text-neutral-500">
-            <Spinner /> Loading installed tools…
-          </span>
-        ) : tools.length === 0 ? (
-          <span className="text-xs text-neutral-500">Install a runtime in the Runtimes tab first.</span>
-        ) : (
-          <>
-            <select className={selectCls} value={tool} onChange={(e) => setTool(e.target.value)}>
-              {tools.map((t) => (
-                <option key={t}>{t}</option>
-              ))}
-            </select>
-            <span className="text-neutral-400">@</span>
-            <select className={cn(selectCls, 'font-mono')} value={version} onChange={(e) => setVersion(e.target.value)}>
-              {versions.map((v) => (
-                <option key={v}>{v}</option>
-              ))}
-            </select>
-            <Button
-              variant="primary"
-              icon={<Pin className="size-3.5" />}
-              loading={busy}
-              disabled={!tool || !version}
-              onClick={() => onPin(tool, version)}
-            >
-              Pin to Project
-            </Button>
-            <span className="ml-auto text-[11px] text-neutral-500">
-              runs <span className="font-mono">mise use</span> in this folder
-            </span>
-          </>
-        )}
-      </Panel>
-    </section>
   )
 }

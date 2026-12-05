@@ -364,17 +364,17 @@
         <div class="grid items-center gap-10 lg:grid-cols-5">
           <div class="lg:col-span-2">
             <p class="text-sm font-semibold tracking-widest text-deck-600 dark:text-deck-300 uppercase">Projects</p>
-            <h3 class="mt-3 text-3xl font-bold tracking-tight">Pin, run and configure each project</h3>
+            <h3 class="mt-3 text-3xl font-bold tracking-tight">Set up each project in one click</h3>
             <ul class="mt-5 space-y-3 text-neutral-700 dark:text-white/75">
-              <li class="flex gap-3"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-deck-300"></span><span>See which tools a project pins, and pin new versions with <code class="font-mono text-deck-600 dark:text-deck-200">mise use</code>.</span></li>
-              <li class="flex gap-3"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-deck-300"></span><span>Run its <code class="font-mono text-deck-600 dark:text-deck-200">mise</code> tasks with one click and watch the output.</span></li>
-              <li class="flex gap-3"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-deck-300"></span><span>Add or remove environment variables in its <code class="font-mono text-deck-600 dark:text-deck-200">mise.toml</code>.</span></li>
-              <li class="flex gap-3"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-deck-300"></span><span>Untrusted configs are detected, with a one-click Trust button.</span></li>
+              <li class="flex gap-3"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-deck-300"></span><span>Reads <code class="font-mono text-deck-600 dark:text-deck-200">.nvmrc</code>, <code class="font-mono text-deck-600 dark:text-deck-200">pubspec.lock</code>, <code class="font-mono text-deck-600 dark:text-deck-200">go.mod</code> and other version files across the project and its subfolders.</span></li>
+              <li class="flex gap-3"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-deck-300"></span><span>Reuses what’s already on your computer: versions from FVM, nvm or pyenv are <strong class="text-neutral-900 dark:text-white">linked, not downloaded again</strong>.</span></li>
+              <li class="flex gap-3"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-deck-300"></span><span><strong class="text-neutral-900 dark:text-white">Set up all</strong> writes exact versions into <code class="font-mono text-deck-600 dark:text-deck-200">mise.toml</code>, and points VS Code and Android Studio at the same SDK.</span></li>
+              <li class="flex gap-3"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-deck-300"></span><span>Run the project’s <code class="font-mono text-deck-600 dark:text-deck-200">mise</code> tasks and manage its environment variables.</span></li>
             </ul>
           </div>
           <img
             src="screenshot-projects-light.jpg"
-            alt="MeezKit project page with pinned tools, tasks and environment variables"
+            alt="MeezKit project page listing the Flutter, Node and Python versions a monorepo asks for, with a version picker and Set up all"
             width="2720"
             height="1880"
             loading="lazy"
@@ -382,7 +382,7 @@
           />
           <img
             src="screenshot-projects.jpg"
-            alt="MeezKit project page with pinned tools, tasks and environment variables"
+            alt="MeezKit project page listing the Flutter, Node and Python versions a monorepo asks for, with a version picker and Set up all"
             width="2720"
             height="1880"
             loading="lazy"

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compareVersions, cycleFor, isStable } from '../src/shared/versions'
+import { compareVersions, cycleFor, isStable, satisfies } from '../src/shared/versions'
 import type { SupportCycle } from '../src/shared/types'
 
 describe('isStable', () => {
@@ -63,5 +63,32 @@ describe('cycleFor', () => {
   })
   it('returns nothing for an unknown line', () => {
     expect(cycleFor('2.7.18', cycles)).toBeUndefined()
+  })
+})
+
+describe('satisfies', () => {
+  it.each([
+    ['3.44.4', '>=3.41.0', true],
+    ['3.35.7', '>=3.41.0', false],
+    ['3.12.5', '^3.12.2', true],
+    ['4.0.0', '^3.12.2', false],
+    ['0.4.9', '^0.4.1', true],
+    ['0.5.0', '^0.4.1', false],
+    ['1.4.9', '~1.4.2', true],
+    ['1.5.0', '~1.4.2', false],
+    ['3.9.1', '~> 3.2', true],
+    ['4.0.0', '~> 3.2', false],
+    ['3.10.4', '>=3.8, <3.12', true],
+    ['3.12.0', '>= 3.8 < 3.12', false],
+    ['20.11.1', '20', true],
+    ['201.0.0', '20', false],
+    ['18.20.0', '18.x', true],
+    ['20.1.0', '^18 || ^20', true],
+    ['22.1.0', 'lts/iron', true],
+    ['3.44.4', 'stable', true],
+    ['temurin-21.0.2', 'temurin-21', true],
+    ['v20.1.0', '"20"', true]
+  ])('%s meets %s → %s', (version, req, ok) => {
+    expect(satisfies(version, req)).toBe(ok)
   })
 })

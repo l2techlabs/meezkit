@@ -77,7 +77,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }): ReactNod
                 </h2>
                 <div className="mt-1.5 text-[13px] leading-relaxed text-neutral-600 dark:text-neutral-300">{request.message}</div>
                 {request.detail && (
-                  <div className="selectable mt-3 rounded-md bg-black/5 px-2.5 py-1.5 font-mono text-[11.5px] break-all text-neutral-700 dark:bg-white/8 dark:text-neutral-300">
+                  <div className="selectable mt-3 rounded-md bg-black/5 px-2.5 py-1.5 max-h-60 overflow-y-auto font-mono text-[11.5px] break-all whitespace-pre-wrap text-neutral-700 dark:bg-white/8 dark:text-neutral-300">
                     {tildify(request.detail)}
                   </div>
                 )}
