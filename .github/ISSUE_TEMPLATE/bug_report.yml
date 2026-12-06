@@ -29,7 +29,7 @@ body:
     attributes:
       label: MeezKit and mise versions
       description: Shown at the bottom of the sidebar.
-      placeholder: MeezKit 0.1.0 · mise 2026.12.3
+      placeholder: MeezKit 0.2.0 · mise 2026.12.3
     validations:
       required: true
   - type: textarea
