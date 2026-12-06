@@ -92,11 +92,11 @@
           class="float mx-auto size-32 drop-shadow-[0_24px_40px_rgba(10,5,50,0.55)] sm:size-40"
         />
         <a
-          href="https://github.com/l2techlabs/meezkit/releases/tag/v0.1.0"
+          href="https://github.com/l2techlabs/meezkit/releases/latest"
           class="glass mt-6 inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-xs font-medium text-white/90 hover:bg-white/15"
         >
           <span class="rounded-full bg-white px-2 py-px text-[10px] font-bold text-deck-700">NEW</span>
-          v0.1.0 is out · macOS, Windows &amp; Linux →
+          <span data-release-tag>v0.2.0</span> is out · macOS, Windows &amp; Linux →
         </a>
         <p class="mt-5 text-sm font-semibold tracking-[0.2em] text-deck-200 uppercase">MeezKit</p>
         <h1 class="mx-auto mt-3 max-w-4xl text-4xl leading-[1.08] font-extrabold tracking-tight text-balance sm:text-6xl">
@@ -655,6 +655,7 @@
           })
           if (!res.ok) throw new Error('HTTP ' + res.status)
           const rel = await res.json()
+          document.querySelectorAll('[data-release-tag]').forEach((el) => (el.textContent = rel.tag_name))
           const body = rel.body || ''
           const sums = new Map([...body.matchAll(/^([a-f0-9]{64})\s+(\S+)\s*$/gm)].map((m) => [m[2], m[1]]))
           const scans = new Map(
