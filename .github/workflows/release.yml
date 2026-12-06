@@ -58,6 +58,11 @@ jobs:
             exit 1
           fi
 
+      # The release notes come from CHANGELOG.md, so fail before approval if its section is missing.
+      - name: Check CHANGELOG.md has notes for the tag
+        shell: bash
+        run: node scripts/release-notes.mjs "$TAG" > /dev/null
+
       - name: Install dependencies
         run: npm ci
 
@@ -112,7 +117,10 @@ jobs:
         with:
           ref: ${{ env.TAG }}
           path: source
-          sparse-checkout: scripts
+          sparse-checkout: |
+            scripts
+            CHANGELOG.md
+          sparse-checkout-cone-mode: false
 
       - name: Sign checksums
         env:
@@ -145,8 +153,10 @@ jobs:
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release upload "$TAG" release/* --clobber --repo "$GITHUB_REPOSITORY"
           else
+            # Notes are the tag's section of CHANGELOG.md.
+            node source/scripts/release-notes.mjs "$TAG" source/CHANGELOG.md > changelog-notes.md
             gh release create "$TAG" release/* --repo "$GITHUB_REPOSITORY" \
-              --title "MeezKit ${TAG#v}" --generate-notes --latest
+              --title "MeezKit ${TAG#v}" --notes-file changelog-notes.md --latest
           fi
 
       # Independent antivirus scan of every installer; links are added to the end of the release notes.
